@@ -1,0 +1,168 @@
+@import "tailwindcss";
+
+@theme {
+  --color-clay: #b5532f;
+  --color-clay-dark: #8e3e21;
+  --color-clay-soft: #e9c9b6;
+  --color-sage: #7c8b6f;
+  --color-sage-soft: #d9ded0;
+  --color-forest: #1f3a2e;
+  --color-forest-deep: #16291f;
+  --color-cream: #f4eee4;
+  --color-paper: #fbf8f2;
+  --color-sand: #e3d5c1;
+  --color-ink: #22201c;
+  --color-muted: #6b645a;
+
+  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-manrope), system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+  /* Subtle paper grain instead of flat digital backgrounds */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    opacity: 0.35;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.13 0 0 0 0 0.12 0 0 0 0 0.1 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+    line-height: 1.08;
+  }
+  ::selection {
+    background: var(--color-clay-soft);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-clay);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .eyebrow {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-clay);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.8rem 1.4rem;
+    font-weight: 600;
+    font-size: 0.95rem;
+    border-radius: 2px;
+    border: 1px solid transparent;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+    cursor: pointer;
+  }
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--color-forest);
+    color: var(--color-cream);
+  }
+  .btn-primary:hover {
+    background: var(--color-forest-deep);
+  }
+  .btn-clay {
+    background: var(--color-clay);
+    color: var(--color-paper);
+  }
+  .btn-clay:hover {
+    background: var(--color-clay-dark);
+  }
+  .btn-ghost {
+    border-color: currentColor;
+    background: transparent;
+  }
+  .btn-ghost:hover {
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+  .link {
+    text-decoration: underline;
+    text-decoration-color: var(--color-clay);
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+  }
+  .link:hover {
+    color: var(--color-clay-dark);
+  }
+  .panel {
+    background: var(--color-paper);
+    border: 1px solid var(--color-sand);
+  }
+  .label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+  }
+  .input {
+    width: 100%;
+    background: var(--color-paper);
+    border: 1px solid var(--color-sand);
+    border-bottom: 1.5px solid var(--color-ink);
+    padding: 0.7rem 0.85rem;
+    border-radius: 0;
+    font-size: 1rem;
+  }
+  .input:focus {
+    outline: none;
+    border-bottom-color: var(--color-clay);
+    background: #fff;
+  }
+  .choice {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    padding: 0.95rem 1rem;
+    border: 1px solid var(--color-sand);
+    background: var(--color-paper);
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+  .choice:hover {
+    border-color: var(--color-sage);
+  }
+  .choice:has(input:checked) {
+    border-color: var(--color-forest);
+    background: var(--color-sage-soft);
+  }
+  .choice input {
+    accent-color: var(--color-forest);
+    margin-top: 0.2rem;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 0.2rem 0.55rem;
+    border: 1px solid var(--color-sand);
+    color: var(--color-muted);
+    background: var(--color-paper);
+  }
+  .rule {
+    border-top: 1px solid var(--color-ink);
+  }
+}
