@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
 import { accessState } from "@/lib/access";
-import { readData } from "@/lib/db";
+import { listPayments } from "@/lib/db";
 import { MONTHLY_PRICE_EUR } from "@/lib/options";
 import { cancelSubscription, resumeSubscription } from "@/app/actions/member";
 import { CheckoutForm } from "@/components/CheckoutForm";
@@ -14,7 +14,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
   const user = await requireUser();
   const { scaduto, attivato } = await searchParams;
   const access = accessState(user);
-  const payments = readData().payments.filter((p) => p.userId === user.id).reverse();
+  const payments = (await listPayments(user.id)).reverse();
 
   return (
     <div className="mx-auto max-w-4xl px-5 py-12">

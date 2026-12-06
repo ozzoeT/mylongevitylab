@@ -50,4 +50,4 @@ Output: categoria consigliata + percorso ordinato di video. Rifacibile ogni volt
 8. **Rifinitura** — responsive/mobile, accessibilità, stati vuoti, verifica end-to-end
 
 ## Fuori scope (fase successiva)
-Stripe reale, storage/streaming video in cloud, email transazionali, deploy, contenuti reali "Chi sono".
+Stripe reale, email transazionali, contenuti reali "Chi sono". (Database Neon, video su Bunny Stream e deploy su Render: fatti, vedi README.)

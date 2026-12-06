@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAccess } from "@/lib/auth";
-import { readData } from "@/lib/db";
+import { load } from "@/lib/db";
 import { LEVELS } from "@/lib/options";
 import { VideoCard } from "@/components/VideoCard";
 
@@ -15,7 +15,7 @@ export default async function CategoryPage({
   const user = await requireAccess();
   const { slug } = await params;
   const { livello } = await searchParams;
-  const { categories, videos } = readData();
+  const { categories, videos } = await load("categories", "videos");
   const category = categories.find((c) => c.slug === slug);
   if (!category) notFound();
 

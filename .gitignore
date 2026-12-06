@@ -1,7 +1,10 @@
 node_modules
 .next
 data/db.json
+data/pglite
 storage/videos/*
 !storage/videos/.gitkeep
 .env*.local
+!.env.example
 next-env.d.ts
+tsconfig.tsbuildinfo

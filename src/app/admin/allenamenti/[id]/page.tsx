@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { readData } from "@/lib/db";
+import { load } from "@/lib/db";
 import { pickableVideos } from "@/lib/pickable-videos";
 import { WorkoutForm } from "@/components/WorkoutForm";
 import { deleteWorkout } from "@/app/actions/admin";
@@ -9,7 +9,7 @@ import { deleteWorkout } from "@/app/actions/admin";
 export default async function EditWorkoutPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
   const { id } = await params;
-  const data = readData();
+  const data = await load("videos", "categories", "workouts");
   const workout = data.workouts.find((w) => w.id === id);
   if (!workout) notFound();
 

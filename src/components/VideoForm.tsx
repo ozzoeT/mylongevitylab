@@ -6,15 +6,85 @@ import type { Category, Video } from "@/lib/db";
 import { AGE_GROUPS, GOALS, LEVELS, LIMITATIONS } from "@/lib/options";
 import { FormMessage } from "./Form";
 
-export function VideoForm({ categories, video }: { categories: Category[]; video?: Video }) {
+type UploadPermission = { endpoint: string; headers: Record<string, string> };
+
+export function VideoForm({ categories, video, storage }: { categories: Category[]; video?: Video; storage: "bunny" | "local" }) {
   const router = useRouter();
   const [progress, setProgress] = useState<number | null>(null);
+  const [phase, setPhase] = useState<string | null>(null);
   const [state, setState] = useState<{ error?: string; ok?: string }>();
+  const hasMedia = Boolean(video?.fileName || video?.bunnyId);
 
-  // XHR instead of fetch so we can show upload progress for large files.
+  function done() {
+    router.push("/admin/video");
+    router.refresh();
+  }
+
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
+    const file = data.get("file");
+    if (storage === "bunny") {
+      void saveWithBunny(data, file instanceof File && file.size > 0 ? file : null);
+      return;
+    }
+    saveLocal(data);
+  }
+
+  /**
+   * Bunny mode: the server saves the details and returns a signed permission, then the browser uploads the file
+   * straight to Bunny (resumable: a dropped connection resumes where it stopped, without starting over).
+   */
+  async function saveWithBunny(data: FormData, file: File | null) {
+    data.delete("file");
+    if (file) {
+      data.set("uploadType", file.type);
+      data.set("uploadSize", String(file.size));
+    }
+    setState(undefined);
+    setPhase("Salvataggio…");
+    try {
+      const res = await fetch(video ? `/api/admin/videos/${video.id}` : "/api/admin/videos", { method: "POST", body: data });
+      const body = (await res.json().catch(() => ({}))) as { id?: string; upload?: UploadPermission; error?: string };
+      if (!res.ok || !body.id) throw new Error(body.error ?? "Errore durante il salvataggio.");
+      if (file && body.upload) {
+        setProgress(0);
+        setPhase(null);
+        await uploadToBunny(file, body.upload, video?.title ?? String(data.get("title") ?? ""));
+        setProgress(null);
+        setPhase("Caricamento completato. Avvio la preparazione delle qualità video…");
+        await fetch(`/api/admin/videos/${body.id}/bunny`, { method: "POST" }).catch(() => {});
+      }
+      done();
+    } catch (err) {
+      setProgress(null);
+      setPhase(null);
+      setState({ error: err instanceof Error ? err.message : "Errore durante il salvataggio." });
+    }
+  }
+
+  async function uploadToBunny(file: File, permission: UploadPermission, title: string) {
+    const { Upload } = await import("tus-js-client");
+    await new Promise<void>((resolve, reject) => {
+      const upload = new Upload(file, {
+        endpoint: permission.endpoint,
+        headers: permission.headers,
+        retryDelays: [0, 3000, 5000, 10000, 20000, 60000],
+        chunkSize: 50 * 1024 * 1024,
+        metadata: { filetype: file.type, title },
+        onProgress: (sent, total) => setProgress(Math.min(99, Math.round((sent / total) * 100))),
+        onSuccess: () => resolve(),
+        onError: () => reject(new Error("Caricamento interrotto. Il video è salvato come bozza: riapri la scheda e ricarica il file.")),
+      });
+      upload.findPreviousUploads().then((previous) => {
+        if (previous.length) upload.resumeFromPreviousUpload(previous[0]);
+        upload.start();
+      });
+    });
+  }
+
+  // Local mode (development): the file goes to our server. XHR instead of fetch to show upload progress.
+  function saveLocal(data: FormData) {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", video ? `/api/admin/videos/${video.id}` : "/api/admin/videos");
     xhr.upload.onprogress = (ev) => ev.lengthComputable && setProgress(Math.round((ev.loaded / ev.total) * 100));
@@ -22,8 +92,7 @@ export function VideoForm({ categories, video }: { categories: Category[]; video
       setProgress(null);
       const body = JSON.parse(xhr.responseText || "{}");
       if (xhr.status >= 400) return setState({ error: body.error ?? "Errore durante il salvataggio." });
-      router.push("/admin/video");
-      router.refresh();
+      done();
     };
     xhr.onerror = () => {
       setProgress(null);
@@ -100,10 +169,14 @@ export function VideoForm({ categories, video }: { categories: Category[]; video
         <legend className="eyebrow px-2">Video</legend>
         <div>
           <label className="label" htmlFor="file">
-            Carica file {video?.fileName && <span className="font-normal text-muted">(lascia vuoto per mantenere quello attuale)</span>}
+            Carica file {hasMedia && <span className="font-normal text-muted">(lascia vuoto per mantenere quello attuale)</span>}
           </label>
           <input id="file" name="file" type="file" accept="video/mp4,video/webm,video/quicktime" className="block text-sm file:mr-4 file:border-0 file:bg-forest file:text-cream file:px-4 file:py-2 file:font-semibold file:cursor-pointer" />
-          <p className="mt-1 text-xs text-muted">MP4, WebM o MOV fino a 1 GB.</p>
+          <p className="mt-1 text-xs text-muted">
+            {storage === "bunny"
+              ? "MP4, WebM o MOV fino a 10 GB. Carica pure l'originale: le diverse qualità vengono preparate in automatico (qualche minuto dopo il caricamento)."
+              : "MP4, WebM o MOV fino a 1 GB. Archivio locale di sviluppo: in produzione configura Bunny Stream."}
+          </p>
         </div>
         <div>
           <label className="label" htmlFor="externalUrl">Oppure link esterno (YouTube non in elenco, Vimeo, MP4)</label>
@@ -119,11 +192,14 @@ export function VideoForm({ categories, video }: { categories: Category[]; video
       {progress !== null && (
         <div>
           <div className="h-1.5 bg-sand"><div className="h-full bg-clay transition-all" style={{ width: `${progress}%` }} /></div>
-          <p className="mt-1 text-xs text-muted">{progress < 100 ? `Caricamento ${progress}%` : "Salvataggio…"}</p>
+          <p className="mt-1 text-xs text-muted">
+            {progress < 100 ? `Caricamento ${progress}% · non chiudere la pagina` : "Salvataggio…"}
+          </p>
         </div>
       )}
+      {phase && <p className="text-sm text-muted">{phase}</p>}
 
-      <button type="submit" className="btn btn-primary" disabled={progress !== null}>
+      <button type="submit" className="btn btn-primary" disabled={progress !== null || phase !== null}>
         {video ? "Salva modifiche" : "Pubblica video"}
       </button>
     </form>

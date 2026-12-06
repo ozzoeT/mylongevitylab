@@ -1,13 +1,13 @@
 import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
-import { readData } from "@/lib/db";
+import { load } from "@/lib/db";
 import { GOALS, labelOf, LEVELS } from "@/lib/options";
 import { formatClock, resolveSteps, totalSeconds } from "@/lib/workouts";
 import { toggleWorkoutPublished } from "@/app/actions/admin";
 
 export default async function AdminWorkouts() {
   await requireAdmin();
-  const { workouts, videos, users } = readData();
+  const { workouts, videos, users } = await load("workouts", "videos", "users");
   const completions = new Map<string, number>();
   for (const u of users) for (const l of u.workoutLog ?? []) completions.set(l.workoutId, (completions.get(l.workoutId) ?? 0) + 1);
 

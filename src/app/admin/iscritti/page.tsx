@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/lib/auth";
-import { readData } from "@/lib/db";
+import { listUsers } from "@/lib/db";
 import { accessState } from "@/lib/access";
 import { FITNESS_LEVELS, GOALS, labelOf } from "@/lib/options";
 
@@ -7,7 +7,7 @@ const PHASE_LABEL = { trial: "In prova", active: "Abbonato", canceled: "Disdetto
 
 export default async function AdminMembers() {
   await requireAdmin();
-  const members = readData().users.filter((u) => u.role === "MEMBER");
+  const members = (await listUsers()).filter((u) => u.role === "MEMBER");
   const fmt = (d: string) => new Date(d).toLocaleDateString("it-IT");
 
   return (

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
-import { readData, VIDEO_DIR } from "@/lib/db";
+import { getVideo, VIDEO_DIR } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { accessState } from "@/lib/access";
 
@@ -13,7 +13,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!user || !accessState(user).hasAccess) return new Response("Accesso non consentito", { status: 403 });
 
   const { id } = await params;
-  const video = readData().videos.find((v) => v.id === id);
+  const video = await getVideo(id);
   if (!video?.fileName || (!video.published && user.role !== "ADMIN")) return new Response("Not found", { status: 404 });
 
   const filePath = path.join(VIDEO_DIR, path.basename(video.fileName));

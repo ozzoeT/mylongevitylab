@@ -1,12 +1,29 @@
 import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
-import { readData } from "@/lib/db";
+import { load } from "@/lib/db";
 import { labelOf, LEVELS } from "@/lib/options";
 import { togglePublished } from "@/app/actions/admin";
+import { refreshBunnyStatus } from "@/lib/bunny";
+import type { Video } from "@/lib/db";
+
+function sourceLabel(v: Video) {
+  if (v.bunnyId) {
+    return { uploading: "Caricamento in corso…", processing: "In preparazione…", ready: "Video pronto", failed: "Errore: ricarica il file" }[v.bunnyStatus ?? "processing"];
+  }
+  return v.fileName ? "File caricato" : v.externalUrl ? "Link esterno" : "— da caricare";
+}
 
 export default async function AdminVideos() {
   await requireAdmin();
-  const { videos, categories } = readData();
+  const loaded = await load("videos", "categories");
+  const { categories } = loaded;
+  let { videos } = loaded;
+  // Fallback if Bunny's webhook isn't set up or a call was missed: check the videos still being prepared.
+  const pending = videos.filter((v) => v.bunnyId && (v.bunnyStatus === "uploading" || v.bunnyStatus === "processing"));
+  if (pending.length) {
+    await Promise.all(pending.slice(0, 10).map((v) => refreshBunnyStatus(v.bunnyId!)));
+    ({ videos } = await load("videos"));
+  }
   const cat = new Map(categories.map((c) => [c.id, c]));
   const sorted = [...videos].sort(
     (a, b) => (cat.get(a.categoryId)?.order ?? 0) - (cat.get(b.categoryId)?.order ?? 0) || a.title.localeCompare(b.title),
@@ -41,7 +58,7 @@ export default async function AdminVideos() {
                 </td>
                 <td className="py-3 pr-4">{cat.get(v.categoryId)?.name}</td>
                 <td className="py-3 pr-4">{labelOf(LEVELS, v.level)}</td>
-                <td className="py-3 pr-4 text-muted">{v.fileName ? "File caricato" : v.externalUrl ? "Link esterno" : "— da caricare"}</td>
+                <td className={`py-3 pr-4 ${v.bunnyStatus === "failed" ? "text-clay-dark" : "text-muted"}`}>{sourceLabel(v)}</td>
                 <td className="py-3 pr-4">
                   <form action={togglePublished.bind(null, v.id)}>
                     <button className={`tag cursor-pointer ${v.published ? "!text-forest !border-sage" : ""}`}>

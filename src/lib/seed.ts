@@ -108,6 +108,8 @@ export function buildSeed(): Data {
     avoidFor: [],
     durationMin,
     fileName: null,
+    bunnyId: null,
+    bunnyStatus: null,
     externalUrl: null,
     published: true,
     createdAt: now,

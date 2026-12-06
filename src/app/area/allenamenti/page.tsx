@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { requireAccess } from "@/lib/auth";
-import { readData } from "@/lib/db";
+import { load } from "@/lib/db";
 import { GOALS, labelOf, LEVELS } from "@/lib/options";
 import { resolveSteps, totalSeconds } from "@/lib/workouts";
 import { VideoPoster } from "@/components/Graphics";
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Allenamenti" };
 
 export default async function WorkoutsPage() {
   const user = await requireAccess();
-  const { workouts, videos } = readData();
+  const { workouts, videos } = await load("workouts", "videos");
   const limitations = user.questionnaire?.limitations ?? [];
   const list = workouts
     .filter((w) => w.published)

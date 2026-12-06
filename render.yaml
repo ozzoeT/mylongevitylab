@@ -1,0 +1,32 @@
+# Render Blueprint: Dashboard → New → Blueprint → choose this repository.
+# Values marked "sync: false" are asked for when the service is created (they are secrets, never in the repository).
+services:
+  - type: web
+    name: longevity-lab
+    runtime: node
+    plan: starter # the free plan also works for testing, but sleeps after 15 minutes without visits
+    region: frankfurt
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_URL # Neon connection string (pooled), with ?sslmode=require
+        sync: false
+      - key: ADMIN_EMAIL # instructor account, created on the first start
+        sync: false
+      - key: ADMIN_PASSWORD # at least 10 characters; change it from the app later if needed
+        sync: false
+      - key: BUNNY_LIBRARY_ID
+        sync: false
+      - key: BUNNY_API_KEY
+        sync: false
+      - key: BUNNY_CDN_HOSTNAME
+        sync: false
+      - key: BUNNY_TOKEN_KEY
+        sync: false
+      - key: BUNNY_WEBHOOK_SECRET
+        generateValue: true

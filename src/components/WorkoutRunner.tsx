@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { completeWorkout } from "@/app/actions/member";
 import { embedSrc, type VideoSource } from "@/lib/video-source";
+import { StreamVideo } from "./StreamVideo";
 import { formatClock } from "@/lib/workouts";
 import { GrowthRings } from "./Graphics";
 
@@ -545,10 +546,12 @@ function ExerciseMedia({
 }) {
   if (step.source.kind === "file") {
     return (
-      <video
+      <StreamVideo
         key={stepKey}
-        ref={videoRef}
+        videoRef={videoRef}
         src={step.source.src}
+        poster={step.source.poster}
+        autoPlay
         controls
         playsInline
         preload="auto"

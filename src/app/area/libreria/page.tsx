@@ -1,14 +1,14 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { requireAccess } from "@/lib/auth";
-import { readData } from "@/lib/db";
+import { load } from "@/lib/db";
 import { VideoPoster } from "@/components/Graphics";
 
 export const metadata: Metadata = { title: "Libreria" };
 
 export default async function LibraryPage() {
   const user = await requireAccess();
-  const { categories, videos } = readData();
+  const { categories, videos } = await load("categories", "videos");
   const visible = videos.filter((v) => v.published);
 
   return (

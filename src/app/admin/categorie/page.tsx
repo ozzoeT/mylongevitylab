@@ -1,11 +1,11 @@
 import { requireAdmin } from "@/lib/auth";
-import { readData } from "@/lib/db";
+import { load } from "@/lib/db";
 import { CategoryForm } from "@/components/CategoryForm";
 import { deleteCategory } from "@/app/actions/admin";
 
 export default async function AdminCategories() {
   await requireAdmin();
-  const { categories, videos } = readData();
+  const { categories, videos } = await load("categories", "videos");
   return (
     <>
       <p className="eyebrow">Struttura</p>

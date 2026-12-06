@@ -2,21 +2,29 @@
   "name": "longevity-lab",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "node node_modules/next/dist/bin/next dev",
     "build": "node node_modules/next/dist/bin/next build",
     "start": "node node_modules/next/dist/bin/next start",
-    "reset-data": "node -e \"require('fs').rmSync('data/db.json',{force:true})\""
+    "reset-data": "node -e \"require('fs').rmSync('data/pglite',{recursive:true,force:true})\""
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "hls.js": "^1.7.4",
     "next": "^15.5.29",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "tus-js-client": "^4.3.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "postcss": "^8.5.34",

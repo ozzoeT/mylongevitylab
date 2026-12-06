@@ -12,7 +12,9 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-Produzione: `npm run build` poi `npm start`. Per ripartire dai dati demo: `npm run reset-data`.
+In sviluppo non serve nessun servizio esterno: senza `DATABASE_URL` i dati stanno in un Postgres integrato (`data/pglite`),
+senza Bunny i video caricati finiscono in `storage/videos`. Per ripartire dai dati demo: `npm run reset-data`.
+Le variabili disponibili sono descritte in [`.env.example`](./.env.example).
 
 > Gli script usano `node node_modules/next/...` perché sulle macchine aziendali `npx`/`.cmd` possono essere bloccati dai criteri di gruppo.
 
@@ -48,12 +50,15 @@ src/lib/recommend.ts   motore di raccomandazione a regole
 src/lib/workouts.ts    allenamenti guidati: durata, step risolti, raccomandazione
 src/components/WorkoutRunner.tsx  player guidato (video in sequenza + timer)
 src/lib/access.ts      logica prova / abbonamento
-src/lib/db.ts          datastore JSON (data/db.json) — da sostituire con Postgres
+src/lib/db.ts          accesso ai dati (Postgres/Neon, oppure PGlite in sviluppo) e schema delle tabelle
+src/lib/sql.ts         client SQL: pg con DATABASE_URL, PGlite altrimenti
+src/lib/bunny.ts       Bunny Stream: creazione video, permessi di upload, stato, link firmati
+src/lib/playback.ts    sorgente di riproduzione di un video (Bunny, file locale, YouTube/Vimeo)
 src/lib/auth.ts        sessione con cookie firmato HMAC, guardie per ruolo
 src/app/(site)         pagine pubbliche
 src/app/area           area iscritti
 src/app/admin          pannello istruttore
-src/app/api            upload e streaming video (con Range)
+src/app/api            upload video, webhook Bunny, streaming dei file locali (con Range)
 ```
 
 ## Presentazione demo
@@ -61,10 +66,30 @@ src/app/api            upload e streaming video (con Range)
 `demo/Longevity-Lab-presentazione.html` è uno slide deck interattivo in un unico file (screenshot inclusi): aprilo con il browser.
 Frecce ← → per navigare, `O` panoramica, `F` schermo intero. Include un simulatore del motore di raccomandazione.
 
+## Messa in produzione (Neon + Bunny Stream + Render)
+
+**1. Neon (database)** — crea un progetto (regione Europa, es. Frankfurt) e copia la *connection string* "pooled".
+Le tabelle vengono create da sole al primo avvio.
+
+**2. Bunny Stream (video)** — su bunny.net: *Stream → Add Video Library* (regione Europa). Dalla libreria:
+- scheda **API**: copia *Video Library ID*, *API Key* e *CDN Hostname* (`vz-….b-cdn.net`);
+- **Security**: attiva *CDN Token Authentication* e copia la chiave (i link ai video scadono dopo qualche ora e funzionano solo
+  per chi è abbonato); in *Allowed Referrers* metti il dominio del sito;
+- **Webhooks**: URL `https://<tuo-dominio>/api/bunny/webhook?secret=<BUNNY_WEBHOOK_SECRET>` (avvisa l'app quando un video è pronto;
+  in sua assenza lo stato viene comunque aggiornato aprendo *Admin → Video*).
+
+**3. Render (app)** — *New → Blueprint* e scegli questo repository: `render.yaml` crea il servizio e chiede i valori segreti
+(`DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, chiavi Bunny). `SESSION_SECRET` e `BUNNY_WEBHOOK_SECRET` vengono generati.
+Al primo avvio viene creato l'account istruttore con `ADMIN_EMAIL`/`ADMIN_PASSWORD` e le categorie di base; i contenuti demo
+solo con `SEED_DEMO=1`. Gli account demo del README **non** esistono in produzione.
+
+**Come funzionano i video**: l'istruttore sceglie il file e il browser lo carica direttamente su Bunny (caricamento ripristinabile:
+se cade la connessione riprende da dove era), senza passare dal server. Bunny prepara in automatico le diverse qualità;
+finché non ha finito gli iscritti vedono "Video in preparazione". La riproduzione usa il nostro player (HLS con qualità adattiva),
+così gli allenamenti guidati continuano a partire e a passare da soli all'esercizio successivo.
+
 ## Prossimi passi
 
-- Stripe Billing al posto di `mockCheckout` (`src/app/actions/member.ts`)
-- Storage/streaming video su cloud (Mux, Cloudflare Stream o S3 + CDN)
-- Database Postgres (Prisma), email transazionali, recupero password
+- Stripe Billing al posto di `mockCheckout` (`src/app/actions/member.ts`): **oggi il pagamento è simulato**
+- Email transazionali e recupero password
 - Biografia, foto e contatti reali dell'istruttore
-- Impostare `SESSION_SECRET` in produzione

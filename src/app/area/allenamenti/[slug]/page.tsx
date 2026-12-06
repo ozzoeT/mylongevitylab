@@ -1,16 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAccess } from "@/lib/auth";
-import { readData } from "@/lib/db";
+import { load } from "@/lib/db";
 import { GOALS, labelOf, LEVELS, LIMITATIONS } from "@/lib/options";
 import { formatClock, resolveSteps, totalSeconds } from "@/lib/workouts";
-import { videoSource } from "@/lib/video-source";
+import { playbackSource } from "@/lib/playback";
 import { WorkoutRunner, type RunnerStep } from "@/components/WorkoutRunner";
 
 export default async function WorkoutPage({ params }: { params: Promise<{ slug: string }> }) {
   const user = await requireAccess();
   const { slug } = await params;
-  const { workouts, videos, categories } = readData();
+  const { workouts, videos, categories } = await load("workouts", "videos", "categories");
   const isAdmin = user.role === "ADMIN";
   const workout = workouts.find((w) => w.slug === slug && (w.published || isAdmin));
   if (!workout) notFound();
@@ -24,7 +24,7 @@ export default async function WorkoutPage({ params }: { params: Promise<{ slug: 
     durationMin: video.durationMin,
     restSec,
     categoryName: catById.get(video.categoryId)?.name ?? "",
-    source: videoSource(video),
+    source: playbackSource(video),
   }));
 
   const limitations = user.questionnaire?.limitations ?? [];

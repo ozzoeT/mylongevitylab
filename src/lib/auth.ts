@@ -2,15 +2,21 @@ import "server-only";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { readData, type User } from "./db";
+import { getUser, type User } from "./db";
 import { accessState } from "./access";
 
 const COOKIE = "ll_session";
 const MAX_AGE = 60 * 60 * 24 * 30;
-const SECRET = process.env.SESSION_SECRET ?? "dev-only-secret-change-me";
+const SECRET = process.env.SESSION_SECRET ?? (process.env.NODE_ENV === "production" ? "" : "dev-only-secret-change-me");
+
+function secret() {
+  // A missing secret in production would let anyone forge a session cookie: refuse to run instead.
+  if (!SECRET) throw new Error("SESSION_SECRET non impostato: obbligatorio in produzione.");
+  return SECRET;
+}
 
 function sign(value: string) {
-  return crypto.createHmac("sha256", SECRET).update(value).digest("base64url");
+  return crypto.createHmac("sha256", secret()).update(value).digest("base64url");
 }
 
 export async function createSession(userId: string) {
@@ -39,7 +45,7 @@ export async function getCurrentUser(): Promise<User | null> {
   try {
     const { uid, exp } = JSON.parse(Buffer.from(payload, "base64url").toString());
     if (Date.now() > exp) return null;
-    return readData().users.find((u) => u.id === uid) ?? null;
+    return await getUser(uid);
   } catch {
     return null;
   }
