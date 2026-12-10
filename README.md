@@ -68,6 +68,8 @@ Frecce ← → per navigare, `O` panoramica, `F` schermo intero. Include un simu
 
 ## Messa in produzione (Neon + Bunny Stream + Render)
 
+Guida passo passo per chi crea gli account: [docs/GUIDA-MESSA-IN-PRODUZIONE.md](./docs/GUIDA-MESSA-IN-PRODUZIONE.md).
+
 **1. Neon (database)** — crea un progetto (regione Europa, es. Frankfurt) e copia la *connection string* "pooled".
 Le tabelle vengono create da sole al primo avvio.
 
