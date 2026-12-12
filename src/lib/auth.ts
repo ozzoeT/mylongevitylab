@@ -45,9 +45,15 @@ export async function getCurrentUser(): Promise<User | null> {
   }
 }
 
+/** Members who signed up but haven't confirmed their email yet. */
+export function needsEmailVerification(user: User) {
+  return user.role !== "ADMIN" && user.emailVerified === false;
+}
+
 export async function requireUser(): Promise<User> {
   const user = await getCurrentUser();
   if (!user) redirect("/accedi");
+  if (needsEmailVerification(user)) redirect("/verifica-email");
   return user;
 }
 

@@ -36,6 +36,8 @@ export interface User {
   completedVideoIds: string[];
   /** Guided workouts finished by the member (optional for data saved before workouts existed). */
   workoutLog?: { workoutId: string; completedAt: string }[];
+  /** false = signed up but email not confirmed yet. Absent on accounts created before verification existed (treated as confirmed). */
+  emailVerified?: boolean;
 }
 
 export interface Category {
@@ -105,6 +107,8 @@ export interface Data {
   payments: Payment[];
   /** Optional: absent on datastores created before password recovery existed. */
   passwordResets?: PasswordReset[];
+  /** Pending email-confirmation tokens (same shape as password resets). */
+  emailVerifications?: PasswordReset[];
 }
 
 export const VIDEO_DIR = path.join(process.cwd(), "storage", "videos");

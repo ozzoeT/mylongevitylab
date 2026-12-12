@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { readData, VIDEO_DIR } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, needsEmailVerification } from "@/lib/auth";
 import { accessState } from "@/lib/access";
 
 const TYPES: Record<string, string> = { ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime" };
@@ -10,7 +10,7 @@ const TYPES: Record<string, string> = { ".mp4": "video/mp4", ".webm": "video/web
 // Streams uploaded videos with HTTP Range support, only to users with active access.
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
-  if (!user || !accessState(user).hasAccess) return new Response("Accesso non consentito", { status: 403 });
+  if (!user || needsEmailVerification(user) || !accessState(user).hasAccess) return new Response("Accesso non consentito", { status: 403 });
 
   const { id } = await params;
   const video = (await readData()).videos.find((v) => v.id === id);

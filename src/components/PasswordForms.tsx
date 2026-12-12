@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { requestPasswordReset, resetPassword } from "@/app/actions/auth";
+import { confirmEmail, requestPasswordReset, resendVerification, resetPassword } from "@/app/actions/auth";
 import { FormMessage, SubmitButton } from "./Form";
 
 export function ForgotPasswordForm() {
@@ -38,6 +38,27 @@ export function ResetPasswordForm({ token }: { token: string }) {
         <input id="confirm" name="confirm" type="password" className="input" autoComplete="new-password" minLength={8} required />
       </div>
       <SubmitButton className="btn btn-primary w-full">Salva la nuova password</SubmitButton>
+    </form>
+  );
+}
+
+export function ResendVerificationForm() {
+  const [state, action] = useActionState(async () => resendVerification(), undefined);
+  return (
+    <form action={action} className="space-y-4">
+      <FormMessage state={state} />
+      <SubmitButton className="btn btn-primary">Invia di nuovo la email</SubmitButton>
+    </form>
+  );
+}
+
+export function ConfirmEmailForm({ token }: { token: string }) {
+  const [state, action] = useActionState(confirmEmail, undefined);
+  return (
+    <form action={action} className="space-y-5">
+      <FormMessage state={state} />
+      <input type="hidden" name="token" value={token} />
+      <SubmitButton className="btn btn-primary w-full">Conferma il mio indirizzo</SubmitButton>
     </form>
   );
 }
