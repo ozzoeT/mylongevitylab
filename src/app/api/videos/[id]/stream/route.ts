@@ -13,7 +13,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!user || !accessState(user).hasAccess) return new Response("Accesso non consentito", { status: 403 });
 
   const { id } = await params;
-  const video = readData().videos.find((v) => v.id === id);
+  const video = (await readData()).videos.find((v) => v.id === id);
   if (!video?.fileName || (!video.published && user.role !== "ADMIN")) return new Response("Not found", { status: 404 });
 
   const filePath = path.join(VIDEO_DIR, path.basename(video.fileName));

@@ -5,7 +5,7 @@ import { VideoForm } from "@/components/VideoForm";
 
 export default async function NewVideoPage() {
   await requireAdmin();
-  const categories = readData().categories.sort((a, b) => a.order - b.order);
+  const categories = (await readData()).categories.sort((a, b) => a.order - b.order);
   return (
     <>
       <Link href="/admin/video" className="text-sm text-muted hover:text-clay">← Video</Link>

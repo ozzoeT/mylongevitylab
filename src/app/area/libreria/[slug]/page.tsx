@@ -15,7 +15,7 @@ export default async function CategoryPage({
   const user = await requireAccess();
   const { slug } = await params;
   const { livello } = await searchParams;
-  const { categories, videos } = readData();
+  const { categories, videos } = (await readData());
   const category = categories.find((c) => c.slug === slug);
   if (!category) notFound();
 

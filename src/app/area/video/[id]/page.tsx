@@ -10,7 +10,7 @@ import { toggleCompleted } from "@/app/actions/member";
 export default async function VideoPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireAccess();
   const { id } = await params;
-  const { videos, categories, workouts } = readData();
+  const { videos, categories, workouts } = (await readData());
   const video = videos.find((v) => v.id === id && (v.published || user.role === "ADMIN"));
   if (!video) notFound();
   const inWorkouts = workouts.filter((w) => w.published && w.steps.some((s) => s.videoId === video.id));

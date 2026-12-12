@@ -39,7 +39,7 @@ export async function getCurrentUser(): Promise<User | null> {
   try {
     const { uid, exp } = JSON.parse(Buffer.from(payload, "base64url").toString());
     if (Date.now() > exp) return null;
-    return readData().users.find((u) => u.id === uid) ?? null;
+    return (await readData()).users.find((u) => u.id === uid) ?? null;
   } catch {
     return null;
   }

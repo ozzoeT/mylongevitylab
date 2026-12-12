@@ -6,7 +6,7 @@ import { GOALS, labelOf } from "@/lib/options";
 
 export default async function AdminHome() {
   await requireAdmin();
-  const { users, videos, categories, payments } = readData();
+  const { users, videos, categories, payments } = (await readData());
   const members = users.filter((u) => u.role === "MEMBER");
   const phases = members.map((u) => accessState(u).phase);
   const count = (p: string) => phases.filter((x) => x === p).length;

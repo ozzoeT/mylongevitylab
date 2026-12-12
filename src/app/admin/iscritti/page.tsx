@@ -7,7 +7,7 @@ const PHASE_LABEL = { trial: "In prova", active: "Abbonato", canceled: "Disdetto
 
 export default async function AdminMembers() {
   await requireAdmin();
-  const members = readData().users.filter((u) => u.role === "MEMBER");
+  const members = (await readData()).users.filter((u) => u.role === "MEMBER");
   const fmt = (d: string) => new Date(d).toLocaleDateString("it-IT");
 
   return (

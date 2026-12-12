@@ -7,7 +7,7 @@ import { toggleWorkoutPublished } from "@/app/actions/admin";
 
 export default async function AdminWorkouts() {
   await requireAdmin();
-  const { workouts, videos, users } = readData();
+  const { workouts, videos, users } = (await readData());
   const completions = new Map<string, number>();
   for (const u of users) for (const l of u.workoutLog ?? []) completions.set(l.workoutId, (completions.get(l.workoutId) ?? 0) + 1);
 

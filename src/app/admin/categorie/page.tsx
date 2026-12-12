@@ -5,7 +5,7 @@ import { deleteCategory } from "@/app/actions/admin";
 
 export default async function AdminCategories() {
   await requireAdmin();
-  const { categories, videos } = readData();
+  const { categories, videos } = (await readData());
   return (
     <>
       <p className="eyebrow">Struttura</p>

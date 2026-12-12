@@ -13,7 +13,7 @@ export default async function MyPathPage({ searchParams }: { searchParams: Promi
   if (!user.questionnaire) redirect("/area/questionario");
   const { nuovo } = await searchParams;
 
-  const { videos, categories, workouts } = readData();
+  const { videos, categories, workouts } = (await readData());
   const q = user.questionnaire;
   const { primaryCategory, path } = recommend(videos, categories, q);
   const workout = recommendWorkout(workouts, videos, q);

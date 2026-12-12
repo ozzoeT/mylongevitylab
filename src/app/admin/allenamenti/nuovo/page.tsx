@@ -10,7 +10,7 @@ export default async function NewWorkoutPage() {
     <>
       <Link href="/admin/allenamenti" className="text-sm text-muted hover:text-clay">← Allenamenti</Link>
       <h1 className="mt-4 text-4xl text-forest mb-8">Nuovo allenamento</h1>
-      <WorkoutForm videos={pickableVideos(readData())} />
+      <WorkoutForm videos={pickableVideos((await readData()))} />
     </>
   );
 }

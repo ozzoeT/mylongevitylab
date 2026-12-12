@@ -9,7 +9,7 @@ import { deleteVideo } from "@/app/actions/admin";
 export default async function EditVideoPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
   const { id } = await params;
-  const { videos, categories } = readData();
+  const { videos, categories } = (await readData());
   const video = videos.find((v) => v.id === id);
   if (!video) notFound();
 

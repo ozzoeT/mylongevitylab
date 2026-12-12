@@ -10,7 +10,7 @@ import { WorkoutRunner, type RunnerStep } from "@/components/WorkoutRunner";
 export default async function WorkoutPage({ params }: { params: Promise<{ slug: string }> }) {
   const user = await requireAccess();
   const { slug } = await params;
-  const { workouts, videos, categories } = readData();
+  const { workouts, videos, categories } = (await readData());
   const isAdmin = user.role === "ADMIN";
   const workout = workouts.find((w) => w.slug === slug && (w.published || isAdmin));
   if (!workout) notFound();

@@ -15,7 +15,7 @@ const MAX_BYTES = 1024 * 1024 * 1024;
 
 type Fields = Omit<Video, "id" | "createdAt" | "fileName">;
 
-function parseFields(form: FormData): Fields | string {
+async function parseFields(form: FormData): Promise<Fields | string> {
   const pick = (list: readonly { value: string }[], key: string) =>
     form.getAll(key).map(String).filter((v) => list.some((o) => o.value === v));
   const title = String(form.get("title") ?? "").trim();
@@ -25,7 +25,7 @@ function parseFields(form: FormData): Fields | string {
   const externalUrl = String(form.get("externalUrl") ?? "").trim() || null;
 
   if (title.length < 3) return "Il titolo è obbligatorio.";
-  if (!readData().categories.some((c) => c.id === categoryId)) return "Seleziona una categoria.";
+  if (!(await readData()).categories.some((c) => c.id === categoryId)) return "Seleziona una categoria.";
   if (!LEVELS.some((l) => l.value === level)) return "Seleziona un livello.";
   if (!Number.isFinite(durationMin) || durationMin <= 0 || durationMin > 180) return "Durata non valida (minuti).";
   if (externalUrl && !/^https:\/\//.test(externalUrl)) return "Il link esterno deve iniziare con https://";
@@ -63,7 +63,7 @@ export async function handleSave(request: Request, id?: string) {
   if (user?.role !== "ADMIN") return Response.json({ error: "Non autorizzato." }, { status: 403 });
 
   const form = await request.formData();
-  const fields = parseFields(form);
+  const fields = await parseFields(form);
   if (typeof fields === "string") return Response.json({ error: fields }, { status: 400 });
 
   const file = form.get("file");
@@ -78,7 +78,7 @@ export async function handleSave(request: Request, id?: string) {
     return Response.json({ error: "Carica un file video oppure indica un link esterno." }, { status: 400 });
   }
 
-  const result = mutate((data) => {
+  const result = await mutate((data) => {
     if (!id) {
       const video: Video = { id: newId(), createdAt: new Date().toISOString(), fileName, ...fields };
       data.videos.push(video);

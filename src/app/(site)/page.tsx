@@ -3,8 +3,8 @@ import { readData } from "@/lib/db";
 import { GrowthRings } from "@/components/Graphics";
 import { MONTHLY_PRICE_EUR, TRIAL_DAYS } from "@/lib/options";
 
-export default function HomePage() {
-  const { categories, videos } = readData();
+export default async function HomePage() {
+  const { categories, videos } = (await readData());
   const counts = new Map<string, number>();
   for (const v of videos) if (v.published) counts.set(v.categoryId, (counts.get(v.categoryId) ?? 0) + 1);
 

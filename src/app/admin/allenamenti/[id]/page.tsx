@@ -9,7 +9,7 @@ import { deleteWorkout } from "@/app/actions/admin";
 export default async function EditWorkoutPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
   const { id } = await params;
-  const data = readData();
+  const data = (await readData());
   const workout = data.workouts.find((w) => w.id === id);
   if (!workout) notFound();
 

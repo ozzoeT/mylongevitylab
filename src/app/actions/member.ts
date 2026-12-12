@@ -24,7 +24,7 @@ export async function saveQuestionnaire(_: FormState, form: FormData): Promise<F
   if (!has(GOALS, goal)) return { error: "Seleziona un obiettivo." };
   if (!has(FREQUENCIES, frequency)) return { error: "Indica quanti giorni puoi allenarti." };
 
-  mutate((data) => {
+  await mutate((data) => {
     const u = data.users.find((x) => x.id === user.id)!;
     u.questionnaire = {
       age,
@@ -41,7 +41,7 @@ export async function saveQuestionnaire(_: FormState, form: FormData): Promise<F
 
 export async function toggleCompleted(videoId: string) {
   const user = await requireUser();
-  mutate((data) => {
+  await mutate((data) => {
     const u = data.users.find((x) => x.id === user.id)!;
     u.completedVideoIds = u.completedVideoIds.includes(videoId)
       ? u.completedVideoIds.filter((id) => id !== videoId)
@@ -53,7 +53,7 @@ export async function toggleCompleted(videoId: string) {
 /** Called by the guided player at the end of a workout: logs it and marks its exercises as done. */
 export async function completeWorkout(workoutId: string) {
   const user = await requireUser();
-  mutate((data) => {
+  await mutate((data) => {
     const workout = data.workouts.find((w) => w.id === workoutId);
     const u = data.users.find((x) => x.id === user.id);
     if (!workout || !u) return;
@@ -76,7 +76,7 @@ export async function mockCheckout(_: FormState, form: FormData): Promise<FormSt
   if (!/^\d{3,4}$/.test(cvc)) return { error: "CVC non valido." };
   if (card.startsWith("4000")) return { error: "Pagamento rifiutato dalla banca (carta di test 4000…)." };
 
-  mutate((data) => {
+  await mutate((data) => {
     const u = data.users.find((x) => x.id === user.id)!;
     const trialEnd = new Date(u.trialEndsAt);
     const start = trialEnd > new Date() ? trialEnd : new Date();
@@ -99,7 +99,7 @@ export async function mockCheckout(_: FormState, form: FormData): Promise<FormSt
 
 export async function cancelSubscription() {
   const user = await requireUser();
-  mutate((data) => {
+  await mutate((data) => {
     const u = data.users.find((x) => x.id === user.id)!;
     if (u.subscription.status === "ACTIVE") {
       u.subscription.status = "CANCELED";
@@ -111,7 +111,7 @@ export async function cancelSubscription() {
 
 export async function resumeSubscription() {
   const user = await requireUser();
-  mutate((data) => {
+  await mutate((data) => {
     const u = data.users.find((x) => x.id === user.id)!;
     if (u.subscription.status === "CANCELED" && u.subscription.currentPeriodEnd && new Date(u.subscription.currentPeriodEnd) > new Date()) {
       u.subscription.status = "ACTIVE";

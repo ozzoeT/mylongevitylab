@@ -6,7 +6,7 @@ import { togglePublished } from "@/app/actions/admin";
 
 export default async function AdminVideos() {
   await requireAdmin();
-  const { videos, categories } = readData();
+  const { videos, categories } = (await readData());
   const cat = new Map(categories.map((c) => [c.id, c]));
   const sorted = [...videos].sort(
     (a, b) => (cat.get(a.categoryId)?.order ?? 0) - (cat.get(b.categoryId)?.order ?? 0) || a.title.localeCompare(b.title),

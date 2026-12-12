@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Allenamenti" };
 
 export default async function WorkoutsPage() {
   const user = await requireAccess();
-  const { workouts, videos } = readData();
+  const { workouts, videos } = (await readData());
   const limitations = user.questionnaire?.limitations ?? [];
   const list = workouts
     .filter((w) => w.published)

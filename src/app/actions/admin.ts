@@ -21,7 +21,7 @@ export async function saveCategory(_: FormState, form: FormData): Promise<FormSt
   if (!GOALS.some((o) => o.value === primary)) return { error: "Scegli l'obiettivo principale: serve al questionario per consigliarla." };
   const goals = [primary, ...others] as Goal[];
 
-  const error = mutate((data) => {
+  const error = await mutate((data) => {
     const slug = slugify(name);
     if (data.categories.some((c) => c.slug === slug && c.id !== id)) return "Esiste già una categoria con questo nome.";
     if (id) {
@@ -40,7 +40,7 @@ export async function saveCategory(_: FormState, form: FormData): Promise<FormSt
 
 export async function deleteCategory(id: string) {
   await requireAdmin();
-  mutate((data) => {
+  await mutate((data) => {
     if (data.videos.some((v) => v.categoryId === id)) return;
     data.categories = data.categories.filter((c) => c.id !== id);
   });
@@ -49,7 +49,7 @@ export async function deleteCategory(id: string) {
 
 export async function deleteVideo(id: string) {
   await requireAdmin();
-  const fileName = mutate((data) => {
+  const fileName = await mutate((data) => {
     const v = data.videos.find((x) => x.id === id);
     data.videos = data.videos.filter((x) => x.id !== id);
     for (const u of data.users) u.completedVideoIds = u.completedVideoIds.filter((x) => x !== id);
@@ -63,7 +63,7 @@ export async function deleteVideo(id: string) {
 
 export async function togglePublished(id: string) {
   await requireAdmin();
-  mutate((data) => {
+  await mutate((data) => {
     const v = data.videos.find((x) => x.id === id);
     if (v) v.published = !v.published;
   });
@@ -93,7 +93,7 @@ export async function saveWorkout(_: FormState, form: FormData): Promise<FormSta
     return { error: `Il riposo di ogni esercizio deve essere tra 0 e ${MAX_REST_SEC} secondi.` };
   }
 
-  const error = mutate((data) => {
+  const error = await mutate((data) => {
     if (videoIds.some((v) => !data.videos.some((x) => x.id === v))) return "Uno dei video selezionati non esiste più.";
     const slug = slugify(title);
     if (data.workouts.some((w) => w.slug === slug && w.id !== id)) return "Esiste già un allenamento con questo titolo.";
@@ -122,7 +122,7 @@ export async function saveWorkout(_: FormState, form: FormData): Promise<FormSta
 
 export async function deleteWorkout(id: string) {
   await requireAdmin();
-  mutate((data) => {
+  await mutate((data) => {
     data.workouts = data.workouts.filter((w) => w.id !== id);
   });
   revalidatePath("/", "layout");
@@ -131,7 +131,7 @@ export async function deleteWorkout(id: string) {
 
 export async function toggleWorkoutPublished(id: string) {
   await requireAdmin();
-  mutate((data) => {
+  await mutate((data) => {
     const w = data.workouts.find((x) => x.id === id);
     if (w) w.published = !w.published;
   });

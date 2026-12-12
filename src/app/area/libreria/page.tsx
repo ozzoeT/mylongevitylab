@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Libreria" };
 
 export default async function LibraryPage() {
   const user = await requireAccess();
-  const { categories, videos } = readData();
+  const { categories, videos } = (await readData());
   const visible = videos.filter((v) => v.published);
 
   return (

@@ -14,7 +14,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
   const user = await requireUser();
   const { scaduto, attivato } = await searchParams;
   const access = accessState(user);
-  const payments = readData().payments.filter((p) => p.userId === user.id).reverse();
+  const payments = (await readData()).payments.filter((p) => p.userId === user.id).reverse();
 
   return (
     <div className="mx-auto max-w-4xl px-5 py-12">

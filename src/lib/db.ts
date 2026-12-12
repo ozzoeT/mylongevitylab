@@ -1,11 +1,10 @@
 import "server-only";
-import fs from "node:fs";
 import path from "node:path";
+import { Pool } from "pg";
 import type { AgeGroup, FitnessLevel, Goal, Level, Limitation } from "./options";
 import { buildSeed, seedWorkouts } from "./seed";
 
-// Lightweight JSON datastore for the MVP. Swap with Prisma/Postgres for production:
-// the rest of the app only talks to the functions exported here.
+// Datastore on Neon Postgres: the rest of the app only talks to the functions exported here.
 
 export type Role = "ADMIN" | "MEMBER";
 export type SubscriptionStatus = "NONE" | "ACTIVE" | "CANCELED";
@@ -99,38 +98,70 @@ export interface Data {
   payments: Payment[];
 }
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const DB_FILE = path.join(DATA_DIR, "db.json");
 export const VIDEO_DIR = path.join(process.cwd(), "storage", "videos");
 
-export function readData(): Data {
-  if (!fs.existsSync(DB_FILE)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    const seed = buildSeed();
-    fs.writeFileSync(DB_FILE, JSON.stringify(seed, null, 2));
-    return seed;
+// Whole datastore lives in one JSONB row on Neon Postgres (table app_state).
+// Reads are plain SELECTs; mutate() runs in a transaction holding a row lock, so concurrent writes serialize.
+const globalForPg = globalThis as unknown as { __pgPool?: Pool; __pgReady?: Promise<void> };
+
+function pool(): Pool {
+  if (!globalForPg.__pgPool) {
+    if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
+    globalForPg.__pgPool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
   }
-  const data = JSON.parse(fs.readFileSync(DB_FILE, "utf8")) as Data;
-  if (!data.workouts) {
-    // Datastores created before guided workouts existed: add the demo workouts that still match their videos.
-    const ids = new Set(data.videos.map((v) => v.id));
-    data.workouts = seedWorkouts(new Date().toISOString())
-      .map((w) => ({ ...w, steps: w.steps.filter((s) => ids.has(s.videoId)) }))
-      .filter((w) => w.steps.length >= 2);
-    writeData(data);
+  return globalForPg.__pgPool;
+}
+
+function ready(): Promise<void> {
+  if (!globalForPg.__pgReady) {
+    globalForPg.__pgReady = (async () => {
+      const p = pool();
+      await p.query("CREATE TABLE IF NOT EXISTS app_state (id int PRIMARY KEY, data jsonb NOT NULL)");
+      await p.query("INSERT INTO app_state (id, data) VALUES (1, $1) ON CONFLICT (id) DO NOTHING", [JSON.stringify(buildSeed())]);
+    })().catch((e) => {
+      globalForPg.__pgReady = undefined;
+      throw e;
+    });
   }
+  return globalForPg.__pgReady;
+}
+
+function migrate(data: Data): boolean {
+  if (data.workouts) return false;
+  // Datastores created before guided workouts existed: add the demo workouts that still match their videos.
+  const ids = new Set(data.videos.map((v) => v.id));
+  data.workouts = seedWorkouts(new Date().toISOString())
+    .map((w) => ({ ...w, steps: w.steps.filter((s) => ids.has(s.videoId)) }))
+    .filter((w) => w.steps.length >= 2);
+  return true;
+}
+
+export async function readData(): Promise<Data> {
+  await ready();
+  const { rows } = await pool().query("SELECT data FROM app_state WHERE id = 1");
+  const data = rows[0].data as Data;
+  migrate(data);
   return data;
 }
 
-export function writeData(data: Data) {
-  fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
-}
-
-export function mutate<T>(fn: (data: Data) => T): T {
-  const data = readData();
-  const result = fn(data);
-  writeData(data);
-  return result;
+export async function mutate<T>(fn: (data: Data) => T): Promise<T> {
+  await ready();
+  const client = await pool().connect();
+  try {
+    await client.query("BEGIN");
+    const { rows } = await client.query("SELECT data FROM app_state WHERE id = 1 FOR UPDATE");
+    const data = rows[0].data as Data;
+    migrate(data);
+    const result = fn(data);
+    await client.query("UPDATE app_state SET data = $1 WHERE id = 1", [JSON.stringify(data)]);
+    await client.query("COMMIT");
+    return result;
+  } catch (e) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
 }
 
 export function newId() {
