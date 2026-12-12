@@ -3,6 +3,7 @@ import Link from "next/link";
 import { readData } from "@/lib/db";
 import { labelOf, LEVELS } from "@/lib/options";
 import { togglePublished } from "@/app/actions/admin";
+import { DeleteVideoButton } from "@/components/DeleteVideoButton";
 
 export default async function AdminVideos() {
   await requireAdmin();
@@ -30,6 +31,7 @@ export default async function AdminVideos() {
               <th className="py-3 pr-4">Livello</th>
               <th className="py-3 pr-4">Sorgente</th>
               <th className="py-3 pr-4">Stato</th>
+              <th className="py-3"></th>
             </tr>
           </thead>
           <tbody>
@@ -48,6 +50,9 @@ export default async function AdminVideos() {
                       {v.published ? "Pubblicato" : "Bozza"}
                     </button>
                   </form>
+                </td>
+                <td className="py-3 text-right">
+                  <DeleteVideoButton id={v.id} title={v.title} />
                 </td>
               </tr>
             ))}
