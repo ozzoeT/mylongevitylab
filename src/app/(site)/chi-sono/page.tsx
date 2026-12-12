@@ -27,7 +27,7 @@ export default function AboutPage() {
         <div>
           <p className="eyebrow">Chi sono</p>
           <h1 className="mt-5 text-5xl md:text-6xl text-forest">
-            Luca Bernardi.
+            Emanuele Di Nicola.
             <span className="block italic text-clay">Preparatore atletico, allenare la longevità.</span>
           </h1>
           <div className="mt-8 space-y-5 text-lg leading-relaxed text-ink/80">

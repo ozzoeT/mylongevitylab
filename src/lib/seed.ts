@@ -151,7 +151,7 @@ export function buildSeed(): Data {
     users: [
       {
         id: "user-admin",
-        name: "Luca Bernardi",
+        name: "Emanuele Di Nicola",
         email: "istruttore@longevitylab.it",
         passwordHash: hashPassword("longevity2026"),
         role: "ADMIN",
