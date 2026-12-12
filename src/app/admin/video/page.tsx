@@ -41,7 +41,7 @@ export default async function AdminVideos() {
                 </td>
                 <td className="py-3 pr-4">{cat.get(v.categoryId)?.name}</td>
                 <td className="py-3 pr-4">{labelOf(LEVELS, v.level)}</td>
-                <td className="py-3 pr-4 text-muted">{v.fileName ? "File caricato" : v.externalUrl ? "Link esterno" : "— da caricare"}</td>
+                <td className="py-3 pr-4 text-muted">{v.fileName || v.bunnyId ? "File caricato" : v.externalUrl ? "Link esterno" : "— da caricare"}</td>
                 <td className="py-3 pr-4">
                   <form action={togglePublished.bind(null, v.id)}>
                     <button className={`tag cursor-pointer ${v.published ? "!text-forest !border-sage" : ""}`}>

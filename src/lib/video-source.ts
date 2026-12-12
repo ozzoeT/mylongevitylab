@@ -4,10 +4,12 @@ export type VideoSource =
   | { kind: "file"; src: string }
   | { kind: "youtube"; id: string }
   | { kind: "vimeo"; id: string }
+  | { kind: "bunny"; src: string }
   | { kind: "none" };
 
 /** Works out how a video should be played: uploaded file, embeddable player or nothing yet. */
-export function videoSource(video: Pick<Video, "id" | "fileName" | "externalUrl">): VideoSource {
+export function videoSource(video: Pick<Video, "id" | "fileName" | "bunnyId" | "externalUrl">): VideoSource {
+  if (video.bunnyId) return { kind: "bunny", src: `/api/videos/${video.id}/embed` };
   if (video.fileName) return { kind: "file", src: `/api/videos/${video.id}/stream` };
   const url = video.externalUrl;
   if (!url) return { kind: "none" };
@@ -24,5 +26,6 @@ export function embedSrc(source: VideoSource, guided = false): string | null {
     return `https://www.youtube-nocookie.com/embed/${source.id}?rel=0${guided ? "&autoplay=1&playsinline=1&enablejsapi=1" : ""}`;
   }
   if (source.kind === "vimeo") return `https://player.vimeo.com/video/${source.id}${guided ? "?autoplay=1&playsinline=1" : ""}`;
+  if (source.kind === "bunny") return guided ? `${source.src}?guided=1` : source.src;
   return null;
 }

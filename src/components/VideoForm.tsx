@@ -100,7 +100,7 @@ export function VideoForm({ categories, video }: { categories: Category[]; video
         <legend className="eyebrow px-2">Video</legend>
         <div>
           <label className="label" htmlFor="file">
-            Carica file {video?.fileName && <span className="font-normal text-muted">(lascia vuoto per mantenere quello attuale)</span>}
+            Carica file {(video?.fileName || video?.bunnyId) && <span className="font-normal text-muted">(lascia vuoto per mantenere quello attuale)</span>}
           </label>
           <input id="file" name="file" type="file" accept="video/mp4,video/webm,video/quicktime" className="block text-sm file:mr-4 file:border-0 file:bg-forest file:text-cream file:px-4 file:py-2 file:font-semibold file:cursor-pointer" />
           <p className="mt-1 text-xs text-muted">MP4, WebM o MOV fino a 1 GB.</p>

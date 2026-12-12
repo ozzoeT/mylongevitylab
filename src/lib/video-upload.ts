@@ -4,6 +4,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { mutate, newId, readData, VIDEO_DIR, type Video } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { bunnyConfigured, deleteFromBunny, uploadToBunny } from "@/lib/bunny";
 import { AGE_GROUPS, GOALS, LEVELS, LIMITATIONS } from "@/lib/options";
 
 const ALLOWED = new Map([
@@ -13,7 +14,7 @@ const ALLOWED = new Map([
 ]);
 const MAX_BYTES = 1024 * 1024 * 1024;
 
-type Fields = Omit<Video, "id" | "createdAt" | "fileName">;
+type Fields = Omit<Video, "id" | "createdAt" | "fileName" | "bunnyId">;
 
 async function parseFields(form: FormData): Promise<Fields | string> {
   const pick = (list: readonly { value: string }[], key: string) =>
@@ -47,14 +48,21 @@ async function parseFields(form: FormData): Promise<Fields | string> {
   };
 }
 
-async function saveFile(file: File): Promise<string | { error: string }> {
+async function saveFile(file: File, title: string): Promise<{ fileName: string | null; bunnyId: string | null } | { error: string }> {
   const ext = ALLOWED.get(file.type);
   if (!ext) return { error: "Formato non supportato: usa MP4, WebM o MOV." };
   if (file.size > MAX_BYTES) return { error: "Il file supera 1 GB." };
+  if (bunnyConfigured()) {
+    try {
+      return { fileName: null, bunnyId: await uploadToBunny(file, title) };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "Upload su Bunny fallito." };
+    }
+  }
   fs.mkdirSync(VIDEO_DIR, { recursive: true });
   const name = `${newId()}${ext}`;
   await pipeline(Readable.fromWeb(file.stream() as never), fs.createWriteStream(path.join(VIDEO_DIR, name)));
-  return name;
+  return { fileName: name, bunnyId: null };
 }
 
 /** Create (no id) or update (id) a video. Multipart so large files can be uploaded. */
@@ -68,29 +76,33 @@ export async function handleSave(request: Request, id?: string) {
 
   const file = form.get("file");
   let fileName: string | null = null;
+  let bunnyId: string | null = null;
   if (file instanceof File && file.size > 0) {
-    const saved = await saveFile(file);
-    if (typeof saved !== "string") return Response.json(saved, { status: 400 });
-    fileName = saved;
+    const saved = await saveFile(file, fields.title);
+    if ("error" in saved) return Response.json(saved, { status: 400 });
+    ({ fileName, bunnyId } = saved);
   }
+  const uploaded = Boolean(fileName || bunnyId);
 
-  if (!id && !fileName && !fields.externalUrl) {
+  if (!id && !uploaded && !fields.externalUrl) {
     return Response.json({ error: "Carica un file video oppure indica un link esterno." }, { status: 400 });
   }
 
   const result = await mutate((data) => {
     if (!id) {
-      const video: Video = { id: newId(), createdAt: new Date().toISOString(), fileName, ...fields };
+      const video: Video = { id: newId(), createdAt: new Date().toISOString(), fileName, bunnyId, ...fields };
       data.videos.push(video);
-      return { id: video.id, oldFile: null as string | null };
+      return { id: video.id, oldFile: null as string | null, oldBunny: null as string | null };
     }
     const video = data.videos.find((v) => v.id === id);
     if (!video) return null;
-    const oldFile = fileName ? video.fileName : null;
-    Object.assign(video, fields, fileName ? { fileName } : {});
-    return { id: video.id, oldFile };
+    const oldFile = uploaded ? video.fileName : null;
+    const oldBunny = uploaded ? (video.bunnyId ?? null) : null;
+    Object.assign(video, fields, uploaded ? { fileName, bunnyId } : {});
+    return { id: video.id, oldFile, oldBunny };
   });
   if (!result) return Response.json({ error: "Video non trovato." }, { status: 404 });
   if (result.oldFile) fs.rmSync(path.join(VIDEO_DIR, result.oldFile), { force: true });
+  if (result.oldBunny) await deleteFromBunny(result.oldBunny);
   return Response.json({ id: result.id });
 }

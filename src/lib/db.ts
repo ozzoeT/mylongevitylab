@@ -60,6 +60,8 @@ export interface Video {
   avoidFor: Limitation[];
   durationMin: number;
   fileName: string | null;
+  /** Bunny Stream video id, when the file is hosted on Bunny. */
+  bunnyId?: string | null;
   externalUrl: string | null;
   published: boolean;
   createdAt: string;

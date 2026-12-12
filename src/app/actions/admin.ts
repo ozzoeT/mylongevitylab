@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { deleteFromBunny } from "@/lib/bunny";
 import { mutate, newId, slugify, VIDEO_DIR } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { GOALS, LEVELS } from "@/lib/options";
@@ -49,14 +50,15 @@ export async function deleteCategory(id: string) {
 
 export async function deleteVideo(id: string) {
   await requireAdmin();
-  const fileName = await mutate((data) => {
+  const removed = await mutate((data) => {
     const v = data.videos.find((x) => x.id === id);
     data.videos = data.videos.filter((x) => x.id !== id);
     for (const u of data.users) u.completedVideoIds = u.completedVideoIds.filter((x) => x !== id);
     for (const w of data.workouts) w.steps = w.steps.filter((s) => s.videoId !== id);
-    return v?.fileName ?? null;
+    return { fileName: v?.fileName ?? null, bunnyId: v?.bunnyId ?? null };
   });
-  if (fileName) fs.rmSync(path.join(VIDEO_DIR, fileName), { force: true });
+  if (removed.fileName) fs.rmSync(path.join(VIDEO_DIR, removed.fileName), { force: true });
+  if (removed.bunnyId) await deleteFromBunny(removed.bunnyId);
   revalidatePath("/", "layout");
   redirect("/admin/video");
 }
