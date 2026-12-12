@@ -1,29 +1,32 @@
 # Longevity Lab
 
 Webapp per preparatore atletico focalizzato su salute fisica e longevità: libreria video per categoria, questionario di profilazione
-che consiglia il percorso più adatto, prova gratuita di 20 giorni e abbonamento mensile (pagamento **simulato**).
+che consiglia il percorso più adatto, prova gratuita di 20 giorni e abbonamento mensile (pagamento **simulato**, Stripe in arrivo).
 
-Il piano di sviluppo completo è in [PIANO.md](./PIANO.md).
+Il piano di sviluppo e lo stato dei lavori sono in [PIANO.md](./PIANO.md).
 
 ## Avvio
+
+Servono Node 20+ e un database Neon. Le variabili stanno in `.env.local` (ignorato da git): `DATABASE_URL` (generato da `neon init`),
+`SESSION_SECRET`, `APP_URL`, `RESEND_API_KEY` ed `EMAIL_FROM`. Senza le chiavi email, in sviluppo i link di recupero e conferma
+vengono stampati nella console del server.
 
 ```powershell
 npm install
 npm run dev        # http://localhost:3000
 ```
 
-Produzione: `npm run build` poi `npm start`. Per ripartire dai dati demo: `npm run reset-data`.
+Produzione: `npm run build` poi `npm start`. Al primo avvio l'app crea la tabella `app_state` e inserisce i dati iniziali
+(categorie, video e allenamenti di esempio, account istruttore).
 
 > Gli script usano `node node_modules/next/...` perché sulle macchine aziendali `npx`/`.cmd` possono essere bloccati dai criteri di gruppo.
 
-## Account demo
+## Accesso
 
-| Ruolo | Email | Password |
-|---|---|---|
-| Istruttore (admin) | istruttore@longevitylab.it | longevity2026 |
-| Iscritto | demo@longevitylab.it | demo2026 |
+L'account istruttore (admin) viene creato dal seed (`src/lib/seed.ts`); la password va cambiata subito dopo il primo avvio e non va
+mai scritta nel repository. Gli iscritti si registrano dal sito e devono confermare l'email.
 
-Pagamento simulato: carta `4242 4242 4242 4242` (ok) oppure `4000 0000 0000 0002` (rifiutata), scadenza futura `MM/AA`, CVC qualsiasi.
+Pagamento ancora **simulato**: carta `4242 4242 4242 4242` (ok) oppure `4000 0000 0000 0002` (rifiutata), scadenza futura `MM/AA`, CVC qualsiasi.
 
 ## Funzionalità
 

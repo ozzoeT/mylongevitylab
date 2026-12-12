@@ -1,53 +1,61 @@
 # Longevity Lab — Piano di sviluppo
 
-## Obiettivo
-Webapp per un preparatore atletico focalizzato su salute fisica e longevità: libreria di video-esercizi per categoria,
-questionario di profilazione per suggerire i contenuti più adatti, prova gratuita 20 giorni + abbonamento mensile (pagamento mock).
+_Ultimo aggiornamento: 12 dicembre 2026_
 
-## Stack proposto
-- **Next.js 15 (App Router) + TypeScript** — frontend e backend in un unico progetto
-- **Prisma + SQLite** in sviluppo (migrazione facile a PostgreSQL in produzione)
-- **Auth.js (credenziali email/password)**, ruoli `ADMIN` (istruttore) e `MEMBER`
-- **Video**: upload locale in `/uploads` (dev); poi storage dedicato (Mux / Cloudflare Stream / S3) per streaming adattivo
-- **Tailwind CSS** con design system custom (niente look "app AI")
-- **Pagamenti**: provider mock con interfaccia sostituibile da Stripe Billing
+## Obiettivo
+Webapp per un preparatore atletico (Emanuele Di Nicola) focalizzato su salute fisica e longevità: libreria di video-esercizi per categoria,
+questionario di profilazione per suggerire i contenuti più adatti, prova gratuita 20 giorni + abbonamento mensile.
+
+## Stack attuale
+- **Next.js 15 (App Router) + TypeScript + Tailwind CSS 4**: frontend e backend in un unico progetto
+- **Database**: Neon Postgres (progetto `super-silence-84716964`). L'intero datastore è un unico documento JSONB nella tabella `app_state`;
+  l'accesso passa solo da `src/lib/db.ts` (`readData` / `mutate`, transazione con lock di riga). Le tabelle vere sono un'evoluzione futura.
+- **Auth**: sessione firmata in cookie (HMAC, `SESSION_SECRET`), password con scrypt. Ruoli `ADMIN` e `MEMBER`.
+- **Email transazionali**: Resend (dominio `mylongevitylab.it` verificato), mittente `noreply@mylongevitylab.it`. Codice in `src/lib/email.ts`.
+- **Hosting**: Render (web service `mylongevitylab`, Francoforte, piano Free), deploy automatico da `main`.
+- **Dominio**: `mylongevitylab.it` acquistato su Tophost; DNS su Tophost puntano a Render (record A `@`, CNAME `www`).
+- **Video**: file caricati in `storage/videos` (non persistenti su Render) oppure link YouTube/Vimeo.
+- **Pagamenti**: **simulati** (nessun addebito reale).
+
+## Variabili d'ambiente
+`DATABASE_URL`, `SESSION_SECRET`, `APP_URL`, `RESEND_API_KEY`, `EMAIL_FROM`. In locale stanno in `.env.local` (ignorato da git);
+su Render sono impostate nelle Environment del service. Mai committare chiavi o password.
 
 ## Identità visiva
-- Ispirazione: terra cotta, carta, anelli di crescita, riviste di wellness — editoriale, caldo, materico
+- Terra cotta, carta, anelli di crescita, riviste di wellness — editoriale, caldo, materico
 - Palette: Terra battuta `#B5532F`, Salvia `#7C8B6F`, Bosco `#1F3A2E`, Crema `#F4EEE4`, Sabbia `#E3D5C1`, Inchiostro `#22201C`
-- Tipografia: **Fraunces** (titoli, serif) + **Manrope** (testo)
-- Niente gradienti viola, glassmorphism o emoji; angoli poco arrotondati, linee sottili, fotografia/texture, numerazioni editoriali
+- Tipografia: **Fraunces** (titoli) + **Manrope** (testo)
+- Niente gradienti viola, glassmorphism o emoji; angoli poco arrotondati, linee sottili, numerazioni editoriali
 
-## Modello dati
-- `User` (ruolo, trialEndsAt, subscriptionStatus)
-- `Questionnaire` (età, livello di preparazione, obiettivo, frequenza, eventuali limitazioni)
-- `Category` (es. Mobilità, Forza, Prevenzione infortuni, Resistenza ed equilibrio, Respirazione/Recupero)
-- `Video` (titolo, descrizione, categoria, livello, fascia d'età, obiettivi, durata, file, thumbnail)
-- `Subscription` / `Payment` (mock)
+## Fatto
+- Sito pubblico: home, Chi sono (testi segnaposto), prezzi/FAQ, registrazione, accesso
+- Questionario in 5 passi e motore di raccomandazione a regole
+- Area iscritto: percorso, libreria per categoria, player, completamento, abbonamento
+- Allenamenti guidati con timer di riposo, scaletta, Wake Lock
+- Pannello istruttore: statistiche, video (upload o link), categorie, iscritti, costruttore di allenamenti
+- Trial 20 giorni con blocco accesso alla scadenza
+- Migrazione del datastore da file JSON a Neon Postgres
+- Deploy su Render con dominio personalizzato (www ok; certificato della radice `mylongevitylab.it` in attesa)
+- Recupero password via email (`/password-dimenticata`, `/reimposta-password`), link a scadenza 1 ora
+- Conferma email obbligatoria per i nuovi iscritti (`/verifica-email`, `/conferma-email`), link a scadenza 24 ore, reinvio
+- Credenziali demo rimosse dalla pagina di login; password dell'istruttore sostituita
 
-## Motore di raccomandazione (v1, a regole)
-Punteggio per video in base a: livello ↔ preparazione, obiettivo ↔ tag obiettivi, fascia d'età, limitazioni.
-Output: categoria consigliata + percorso ordinato di video. Rifacibile ogni volta che l'utente aggiorna il questionario.
+## Da fare prima del lancio (in ordine consigliato)
+1. **Dominio**: attendere/ritentare il certificato HTTPS di `mylongevitylab.it`, poi impostare `APP_URL=https://mylongevitylab.it`.
+2. **Video in cloud**: integrare Bunny Stream (libreria, upload dall'admin, player con URL firmati) al posto di `storage/videos`.
+   Passare Render a un piano sempre attivo (Starter) per evitare lo spegnimento per inattività.
+3. **Pagamenti reali**: Stripe Billing in modalità test, poi live — Checkout ospitato, Customer Portal, webhook per attivazione,
+   rinnovo, mancato pagamento e disdetta. Valutare PayPal/Satispay solo dopo, se Stripe non li copre per gli abbonamenti.
+   Se c'è partita IVA: fatturazione elettronica (SDI) con un gestionale esterno.
+4. **Sicurezza**: limite ai tentativi di login/registrazione, disconnessione delle altre sessioni dopo il cambio password,
+   rimozione dell'account demo, risoluzione delle vulnerabilità segnalate da `npm audit`, monitoraggio errori e uptime.
+5. **Legale** (da far verificare a un professionista): privacy GDPR (il questionario tratta dati sulla salute), cookie policy,
+   termini di servizio, recesso e rinnovo automatico, avvertenza sanitaria, biografia reale in "Chi sono".
+6. **Email**: promemoria prima della fine della prova, conferma abbonamento, ricevute.
+7. **Qualità**: test automatici sui flussi critici (registrazione, accesso, pagamento), backup periodico del database,
+   eliminazione account ed export dati.
 
-## Pagine
-**Pubbliche**: Home (landing), Chi sono, Come funziona / Prezzi, Login, Registrazione
-**Membro**: Onboarding questionario → Il mio percorso (consigliati) → Libreria per categoria → Player video → Profilo & abbonamento
-**Admin (istruttore)**: Dashboard, gestione categorie, upload/modifica video con tag, elenco iscritti e stato abbonamento
-
-## Accesso e abbonamento
-- Alla registrazione: trial 20 giorni (`trialEndsAt = now + 20gg`)
-- Middleware: se trial scaduto e nessun abbonamento attivo → redirect a pagina "Attiva abbonamento"
-- Checkout mock: simula pagamento mensile, imposta `ACTIVE` con rinnovo +30gg; possibilità di annullare
-
-## Fasi
-1. **Setup** — progetto Next.js, Tailwind, design tokens, font, layout base
-2. **Dati & Auth** — Prisma schema, seed (admin + categorie + video demo), login/registrazione, ruoli
-3. **Pagine pubbliche** — Home, Chi sono (contenuti placeholder), Prezzi
-4. **Questionario & raccomandazioni** — onboarding multi-step, motore a regole, "Il mio percorso"
-5. **Libreria & player** — elenco per categoria, filtri, pagina video, segna come completato
-6. **Area admin** — CRUD categorie, upload video, tagging, elenco iscritti
-7. **Trial & abbonamento mock** — gating, pagina checkout mock, gestione profilo
-8. **Rifinitura** — responsive/mobile, accessibilità, stati vuoti, verifica end-to-end
-
-## Fuori scope (fase successiva)
-Stripe reale, storage/streaming video in cloud, email transazionali, deploy, contenuti reali "Chi sono".
+## Dopo il lancio
+- Passare da documento JSONB a tabelle relazionali (utenti, video, allenamenti, pagamenti) quando cresce il numero di iscritti
+- Statistiche per l'istruttore: completamenti, retention, video più guardati
+- Raccomandazioni più raffinate (storico, feedback degli iscritti)

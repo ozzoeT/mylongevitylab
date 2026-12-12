@@ -5,8 +5,7 @@
   "scripts": {
     "dev": "node node_modules/next/dist/bin/next dev",
     "build": "node node_modules/next/dist/bin/next build",
-    "start": "node node_modules/next/dist/bin/next start",
-    "reset-data": "node -e \"require('fs').rmSync('data/db.json',{force:true})\""
+    "start": "node node_modules/next/dist/bin/next start"
   },
   "dependencies": {
     "@neon/config": "^1.14.20",
