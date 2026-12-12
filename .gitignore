@@ -6,3 +6,4 @@ storage/videos/*
 .env*.local
 next-env.d.ts
 .neon
+tsconfig.tsbuildinfo
