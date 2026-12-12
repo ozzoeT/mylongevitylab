@@ -90,12 +90,21 @@ export interface Payment {
   status: "PAID";
 }
 
+export interface PasswordReset {
+  /** SHA-256 of the token sent by email (the raw token is never stored). */
+  tokenHash: string;
+  userId: string;
+  expiresAt: string;
+}
+
 export interface Data {
   users: User[];
   categories: Category[];
   videos: Video[];
   workouts: Workout[];
   payments: Payment[];
+  /** Optional: absent on datastores created before password recovery existed. */
+  passwordResets?: PasswordReset[];
 }
 
 export const VIDEO_DIR = path.join(process.cwd(), "storage", "videos");

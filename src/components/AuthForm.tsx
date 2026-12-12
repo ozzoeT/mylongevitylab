@@ -33,6 +33,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           required
         />
         {mode === "register" && <p className="mt-1 text-xs text-muted">Almeno 8 caratteri.</p>}
+        {mode === "login" && (
+          <p className="mt-2 text-xs"><Link className="link text-muted" href="/password-dimenticata">Password dimenticata?</Link></p>
+        )}
       </div>
       <SubmitButton className="btn btn-primary w-full">
         {mode === "login" ? "Accedi" : `Inizia i ${TRIAL_DAYS} giorni gratuiti`}

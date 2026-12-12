@@ -1,10 +1,12 @@
 "use server";
 
+import crypto from "node:crypto";
 import { redirect } from "next/navigation";
 import { readData, mutate, newId } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { createSession, destroySession } from "@/lib/auth";
 import { TRIAL_DAYS } from "@/lib/options";
+import { appUrl, passwordResetEmail, sendEmail } from "@/lib/email";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -52,4 +54,54 @@ export async function register(_: FormState, form: FormData): Promise<FormState>
 export async function logout() {
   await destroySession();
   redirect("/");
+}
+
+const RESET_TTL_MS = 60 * 60 * 1000;
+const sha256 = (v: string) => crypto.createHash("sha256").update(v).digest("hex");
+
+/** Always answers the same way, so it can't be used to discover which emails are registered. */
+export async function requestPasswordReset(_: FormState, form: FormData): Promise<FormState> {
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Inserisci un'email valida." };
+
+  const token = crypto.randomBytes(32).toString("base64url");
+  const found = await mutate((data) => {
+    const user = data.users.find((u) => u.email === email);
+    if (!user) return null;
+    const now = Date.now();
+    const resets = (data.passwordResets ??= []).filter((r) => new Date(r.expiresAt).getTime() > now);
+    // At most one request per minute per account.
+    const recent = resets.find((r) => r.userId === user.id && new Date(r.expiresAt).getTime() - now > RESET_TTL_MS - 60_000);
+    data.passwordResets = resets;
+    if (recent) return null;
+    data.passwordResets = resets.filter((r) => r.userId !== user.id);
+    data.passwordResets.push({ tokenHash: sha256(token), userId: user.id, expiresAt: new Date(now + RESET_TTL_MS).toISOString() });
+    return { name: user.name };
+  });
+  if (found) {
+    const link = `${appUrl()}/reimposta-password?token=${token}`;
+    await sendEmail({ to: email, ...passwordResetEmail(found.name, link) }).catch((e) => console.error("reset email failed", e));
+  }
+  return { ok: "Se l'email è registrata, ti abbiamo inviato un link per reimpostare la password. Controlla anche la cartella spam." };
+}
+
+export async function resetPassword(_: FormState, form: FormData): Promise<FormState> {
+  const token = String(form.get("token") ?? "");
+  const password = String(form.get("password") ?? "");
+  const confirm = String(form.get("confirm") ?? "");
+  if (password.length < 8) return { error: "La password deve avere almeno 8 caratteri." };
+  if (password !== confirm) return { error: "Le due password non coincidono." };
+
+  const hash = sha256(token);
+  const ok = await mutate((data) => {
+    const now = Date.now();
+    const reset = (data.passwordResets ?? []).find((r) => r.tokenHash === hash && new Date(r.expiresAt).getTime() > now);
+    const user = reset && data.users.find((u) => u.id === reset.userId);
+    if (!reset || !user) return false;
+    user.passwordHash = hashPassword(password);
+    data.passwordResets = (data.passwordResets ?? []).filter((r) => r.userId !== user.id);
+    return true;
+  });
+  if (!ok) return { error: "Il link non è valido o è scaduto. Richiedine uno nuovo." };
+  redirect("/accedi?reimpostata=1");
 }
