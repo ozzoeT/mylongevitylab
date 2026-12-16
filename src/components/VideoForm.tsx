@@ -10,6 +10,42 @@ export function VideoForm({ categories, video }: { categories: Category[]; video
   const router = useRouter();
   const [progress, setProgress] = useState<number | null>(null);
   const [state, setState] = useState<{ error?: string; ok?: string }>();
+  const [duration, setDuration] = useState(String(video?.durationMin ?? 10));
+  const [durationHint, setDurationHint] = useState<string | null>(null);
+
+  // Read the length from the chosen file's metadata, in the browser, before any upload.
+  function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.currentTarget.files?.[0];
+    setDurationHint(null);
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const probe = document.createElement("video");
+    probe.preload = "metadata";
+    probe.muted = true;
+    const done = () => {
+      URL.revokeObjectURL(url);
+      probe.removeAttribute("src");
+      probe.load();
+    };
+    probe.onloadedmetadata = () => {
+      const sec = probe.duration;
+      done();
+      if (!Number.isFinite(sec) || sec <= 0) {
+        setDurationHint("Durata non leggibile da questo file: inseriscila a mano.");
+        return;
+      }
+      const min = Math.min(180, Math.max(1, Math.round(sec / 60)));
+      setDuration(String(min));
+      const mm = Math.floor(sec / 60);
+      const ss = Math.round(sec % 60);
+      setDurationHint(`Letta dal file: ${mm}:${String(ss).padStart(2, "0")}. Puoi modificarla.`);
+    };
+    probe.onerror = () => {
+      done();
+      setDurationHint("Durata non leggibile da questo file: inseriscila a mano.");
+    };
+    probe.src = url;
+  }
 
   // XHR instead of fetch so we can show upload progress for large files.
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -72,7 +108,9 @@ export function VideoForm({ categories, video }: { categories: Category[]; video
         </div>
         <div>
           <label className="label" htmlFor="durationMin">Durata (minuti)</label>
-          <input id="durationMin" name="durationMin" type="number" min={1} max={180} className="input" required defaultValue={video?.durationMin ?? 10} />
+          <input id="durationMin" name="durationMin" type="number" min={1} max={180} className="input" required
+            value={duration} onChange={(e) => { setDuration(e.target.value); setDurationHint(null); }} />
+          {durationHint && <p className="mt-1 text-xs text-muted">{durationHint}</p>}
         </div>
       </div>
 
@@ -102,7 +140,7 @@ export function VideoForm({ categories, video }: { categories: Category[]; video
           <label className="label" htmlFor="file">
             Carica file {(video?.fileName || video?.bunnyId) && <span className="font-normal text-muted">(lascia vuoto per mantenere quello attuale)</span>}
           </label>
-          <input id="file" name="file" type="file" accept="video/mp4,video/webm,video/quicktime" className="block text-sm file:mr-4 file:border-0 file:bg-forest file:text-cream file:px-4 file:py-2 file:font-semibold file:cursor-pointer" />
+          <input id="file" name="file" type="file" accept="video/mp4,video/webm,video/quicktime" onChange={onFileChange} className="block text-sm file:mr-4 file:border-0 file:bg-forest file:text-cream file:px-4 file:py-2 file:font-semibold file:cursor-pointer" />
           <p className="mt-1 text-xs text-muted">MP4, WebM o MOV fino a 1 GB.</p>
         </div>
         <div>
