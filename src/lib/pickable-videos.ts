@@ -10,7 +10,7 @@ export function pickableVideos({ videos, categories }: Pick<Data, "videos" | "ca
     .map((v) => ({
       id: v.id,
       title: v.title,
-      durationMin: v.durationMin,
+      durationSec: v.durationSec,
       categoryName: cat.get(v.categoryId)?.name ?? "Senza categoria",
       published: v.published,
     }));

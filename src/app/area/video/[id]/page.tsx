@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAccess } from "@/lib/auth";
 import { readData } from "@/lib/db";
+import { formatDuration } from "@/lib/workouts";
 import { AGE_GROUPS, GOALS, labelOf, LEVELS, LIMITATIONS } from "@/lib/options";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { VideoCard } from "@/components/VideoCard";
@@ -46,7 +47,7 @@ export default async function VideoPage({ params }: { params: Promise<{ id: stri
         <aside className="panel p-6 text-sm h-fit">
           <dl className="space-y-3">
             <div className="flex justify-between"><dt className="text-muted">Livello</dt><dd className="font-semibold">{labelOf(LEVELS, video.level)}</dd></div>
-            <div className="flex justify-between"><dt className="text-muted">Durata</dt><dd className="font-semibold">{video.durationMin} min</dd></div>
+            <div className="flex justify-between"><dt className="text-muted">Durata</dt><dd className="font-semibold">{formatDuration(video.durationSec)}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-muted">Età</dt><dd className="font-semibold text-right">{video.ageGroups.length ? video.ageGroups.map((a) => labelOf(AGE_GROUPS, a)).join(", ") : "Tutte"}</dd></div>
           </dl>
           <div className="mt-5 flex flex-wrap gap-1.5">

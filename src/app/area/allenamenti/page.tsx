@@ -39,7 +39,7 @@ export default async function WorkoutsPage() {
                   <VideoPoster
                     index={i + 1}
                     label={`${steps.length} esercizi · ${labelOf(LEVELS, w.level)}`}
-                    minutes={Math.round(totalSeconds(steps) / 60)}
+                    duration={`${Math.round(totalSeconds(steps) / 60)} min`}
                     tone={i}
                     done={times > 0}
                   />

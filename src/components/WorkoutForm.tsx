@@ -4,10 +4,10 @@ import { useActionState, useRef, useState } from "react";
 import { saveWorkout } from "@/app/actions/admin";
 import { GOALS, LEVELS } from "@/lib/options";
 import type { Workout } from "@/lib/db";
-import { formatClock, totalSeconds } from "@/lib/workouts";
+import { formatClock, formatDuration, totalSeconds } from "@/lib/workouts";
 import { FormMessage, SubmitButton } from "./Form";
 
-export type PickableVideo = { id: string; title: string; durationMin: number; categoryName: string; published: boolean };
+export type PickableVideo = { id: string; title: string; durationSec: number; categoryName: string; published: boolean };
 
 type Row = { uid: number; videoId: string; restSec: number };
 
@@ -91,7 +91,7 @@ export function WorkoutForm({ videos, workout }: { videos: PickableVideo[]; work
               {groups.map((g) => (
                 <optgroup key={g} label={g}>
                   {videos.filter((v) => v.categoryName === g).map((v) => (
-                    <option key={v.id} value={v.id}>{v.title} · {v.durationMin} min{v.published ? "" : " (bozza)"}</option>
+                    <option key={v.id} value={v.id}>{v.title} · {formatDuration(v.durationSec)}{v.published ? "" : " (bozza)"}</option>
                   ))}
                 </optgroup>
               ))}
@@ -118,7 +118,7 @@ export function WorkoutForm({ videos, workout }: { videos: PickableVideo[]; work
                   <span className="font-serif text-lg text-clay">{String(i + 1).padStart(2, "0")}</span>
                   <span>
                     <span className="font-semibold block">{v.title}</span>
-                    <span className="text-xs text-muted">{v.categoryName} · {v.durationMin} min{v.published ? "" : " · bozza, visibile solo a te"}</span>
+                    <span className="text-xs text-muted">{v.categoryName} · {formatDuration(v.durationSec)}{v.published ? "" : " · bozza, visibile solo a te"}</span>
                   </span>
                   <label className="flex items-center gap-2 col-start-2 sm:col-start-auto">
                     <input type="number" name="stepRest" min={0} max={600} step={5} className="input !py-1.5 !px-2 w-20"

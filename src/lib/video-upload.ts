@@ -22,13 +22,17 @@ async function parseFields(form: FormData): Promise<Fields | string> {
   const title = String(form.get("title") ?? "").trim();
   const categoryId = String(form.get("categoryId") ?? "");
   const level = String(form.get("level") ?? "");
-  const durationMin = Number(form.get("durationMin"));
+  const minutes = Number(form.get("durationMinutes") || 0);
+  const seconds = Number(form.get("durationSeconds") || 0);
+  const durationSec = Math.round(minutes * 60 + seconds);
   const externalUrl = String(form.get("externalUrl") ?? "").trim() || null;
 
   if (title.length < 3) return "Il titolo è obbligatorio.";
   if (!(await readData()).categories.some((c) => c.id === categoryId)) return "Seleziona una categoria.";
   if (!LEVELS.some((l) => l.value === level)) return "Seleziona un livello.";
-  if (!Number.isFinite(durationMin) || durationMin <= 0 || durationMin > 180) return "Durata non valida (minuti).";
+  if (!Number.isFinite(durationSec) || minutes < 0 || seconds < 0 || seconds >= 60 || durationSec < 5 || durationSec > 180 * 60) {
+    return "Durata non valida: da 5 secondi a 180 minuti.";
+  }
   if (externalUrl && !/^https:\/\//.test(externalUrl)) return "Il link esterno deve iniziare con https://";
   const primary = String(form.get("primaryGoal") ?? "");
   if (!GOALS.some((g) => g.value === primary)) return "Seleziona l'obiettivo principale.";
@@ -39,7 +43,7 @@ async function parseFields(form: FormData): Promise<Fields | string> {
     description: String(form.get("description") ?? "").trim(),
     categoryId,
     level: level as Video["level"],
-    durationMin: Math.round(durationMin),
+    durationSec,
     goals: goals as Video["goals"],
     ageGroups: pick(AGE_GROUPS, "ageGroups") as Video["ageGroups"],
     avoidFor: pick(LIMITATIONS, "avoidFor") as Video["avoidFor"],

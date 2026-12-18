@@ -27,13 +27,13 @@ const TONES = [
 export function VideoPoster({
   index,
   label,
-  minutes,
+  duration,
   tone = 0,
   done = false,
 }: {
   index: number;
   label: string;
-  minutes: number;
+  duration: string;
   tone?: number;
   done?: boolean;
 }) {
@@ -44,7 +44,7 @@ export function VideoPoster({
         <span className="text-[0.68rem] font-bold uppercase tracking-[0.2em] opacity-80">{label}</span>
         <div className="flex items-end justify-between">
           <span className="font-serif text-5xl leading-none">{String(index).padStart(2, "0")}</span>
-          <span className="text-xs font-semibold">{minutes} min</span>
+          <span className="text-xs font-semibold">{duration}</span>
         </div>
       </div>
       {done && (

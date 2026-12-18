@@ -58,7 +58,8 @@ export interface Video {
   ageGroups: AgeGroup[];
   goals: Goal[];
   avoidFor: Limitation[];
-  durationMin: number;
+  /** Length of the exercise in seconds. */
+  durationSec: number;
   fileName: string | null;
   /** Bunny Stream video id, when the file is hosted on Bunny. */
   bunnyId?: string | null;
@@ -142,7 +143,16 @@ function ready(): Promise<void> {
 }
 
 function migrate(data: Data): boolean {
-  if (data.workouts) return false;
+  let changed = false;
+  // Durations used to be whole minutes (durationMin): convert to seconds.
+  for (const v of data.videos as (Video & { durationMin?: number })[]) {
+    if (v.durationSec === undefined) {
+      v.durationSec = Math.round((v.durationMin ?? 1) * 60);
+      delete v.durationMin;
+      changed = true;
+    }
+  }
+  if (data.workouts) return changed;
   // Datastores created before guided workouts existed: add the demo workouts that still match their videos.
   const ids = new Set(data.videos.map((v) => v.id));
   data.workouts = seedWorkouts(new Date().toISOString())

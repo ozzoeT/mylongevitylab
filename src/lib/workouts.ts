@@ -13,8 +13,17 @@ export function resolveSteps(workout: Workout, videos: Video[], includeDrafts = 
 }
 
 /** Total time in seconds: every exercise plus the rests between them (the rest after the last one is not counted). */
-export function totalSeconds(steps: { video: Pick<Video, "durationMin">; restSec: number }[]) {
-  return steps.reduce((sum, s, i) => sum + s.video.durationMin * 60 + (i < steps.length - 1 ? s.restSec : 0), 0);
+export function totalSeconds(steps: { video: Pick<Video, "durationSec">; restSec: number }[]) {
+  return steps.reduce((sum, s, i) => sum + s.video.durationSec + (i < steps.length - 1 ? s.restSec : 0), 0);
+}
+
+/** Human length of an exercise: "45 s", "8 min", "1 min 30 s". */
+export function formatDuration(sec: number) {
+  const s = Math.max(0, Math.round(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  if (!m) return `${r} s`;
+  return r ? `${m} min ${r} s` : `${m} min`;
 }
 
 export function formatClock(sec: number) {

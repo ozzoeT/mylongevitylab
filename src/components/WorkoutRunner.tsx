@@ -4,14 +4,14 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { completeWorkout } from "@/app/actions/member";
 import { embedSrc, type VideoSource } from "@/lib/video-source";
-import { formatClock } from "@/lib/workouts";
+import { formatClock, formatDuration } from "@/lib/workouts";
 import { GrowthRings } from "./Graphics";
 
 export type RunnerStep = {
   key: string;
   title: string;
   description: string;
-  durationMin: number;
+  durationSec: number;
   restSec: number;
   categoryName: string;
   source: VideoSource;
@@ -102,10 +102,10 @@ export function WorkoutRunner({ workoutId, steps }: { workoutId: string; steps: 
     if (step.source.kind === "file") {
       // Timing comes from the video element itself.
       setDeadline(null);
-      setTotal(step.durationMin * 60);
-      setLeft(step.durationMin * 60);
+      setTotal(step.durationSec);
+      setLeft(step.durationSec);
     } else {
-      runCountdown(step.durationMin * 60);
+      runCountdown(step.durationSec);
     }
   }
 
@@ -398,7 +398,7 @@ export function WorkoutRunner({ workoutId, steps }: { workoutId: string; steps: 
                 <span className="text-xs text-muted uppercase tracking-wider font-semibold">{s.categoryName}</span>
               </span>
               <span className="text-sm text-right">
-                {s.durationMin} min
+                {formatDuration(s.durationSec)}
                 {i < steps.length - 1 && s.restSec > 0 && <span className="block text-xs text-muted">poi {s.restSec} s di riposo</span>}
               </span>
             </li>
@@ -475,7 +475,7 @@ export function WorkoutRunner({ workoutId, steps }: { workoutId: string; steps: 
               fraction={fraction}
               waiting={phase.kind === "ready"}
               nextTitle={next?.title}
-              nextMeta={next ? `${next.categoryName} · ${next.durationMin} min` : ""}
+              nextMeta={next ? `${next.categoryName} · ${formatDuration(next.durationSec)}` : ""}
               onStart={() => phase.kind === "ready" && startExercise(phase.next)}
               immersive={immersive}
             />
@@ -577,7 +577,7 @@ export function WorkoutRunner({ workoutId, steps }: { workoutId: string; steps: 
                   >
                     <span className="font-serif text-clay">{String(k + 1).padStart(2, "0")}</span>
                     <span>{s.title}</span>
-                    <span className="text-xs text-muted no-underline">{s.durationMin}′</span>
+                    <span className="text-xs text-muted no-underline">{formatClock(s.durationSec)}</span>
                   </button>
                 </li>
               );

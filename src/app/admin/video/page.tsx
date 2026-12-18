@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/auth";
 import Link from "next/link";
 import { readData } from "@/lib/db";
 import { labelOf, LEVELS } from "@/lib/options";
+import { formatDuration } from "@/lib/workouts";
 import { togglePublished } from "@/app/actions/admin";
 import { DeleteVideoButton } from "@/components/DeleteVideoButton";
 
@@ -39,7 +40,7 @@ export default async function AdminVideos() {
               <tr key={v.id} className="border-b border-sand">
                 <td className="py-3 pr-4">
                   <Link href={`/admin/video/${v.id}`} className="font-semibold hover:text-clay">{v.title}</Link>
-                  <span className="block text-xs text-muted">{v.durationMin} min</span>
+                  <span className="block text-xs text-muted">{formatDuration(v.durationSec)}</span>
                 </td>
                 <td className="py-3 pr-4">{cat.get(v.categoryId)?.name}</td>
                 <td className="py-3 pr-4">{labelOf(LEVELS, v.level)}</td>

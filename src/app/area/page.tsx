@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { requireAccess } from "@/lib/auth";
 import { readData } from "@/lib/db";
 import { recommend } from "@/lib/recommend";
-import { recommendWorkout, resolveSteps, totalSeconds } from "@/lib/workouts";
+import { formatDuration, recommendWorkout, resolveSteps, totalSeconds } from "@/lib/workouts";
 import { FITNESS_LEVELS, GOALS, labelOf, LIMITATIONS } from "@/lib/options";
 import { VideoCard } from "@/components/VideoCard";
 
@@ -67,7 +67,7 @@ export default async function MyPathPage({ searchParams }: { searchParams: Promi
             <span className="eyebrow !text-clay-soft block mb-1">Prossima sessione</span>
             <span className="font-serif text-2xl">{next.title}</span>
           </span>
-          <span className="text-sm font-semibold">{next.durationMin} min →</span>
+          <span className="text-sm font-semibold">{formatDuration(next.durationSec)} →</span>
         </Link>
       )}
 

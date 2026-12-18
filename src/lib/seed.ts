@@ -106,7 +106,7 @@ export function buildSeed(): Data {
     ageGroups: [],
     goals,
     avoidFor: [],
-    durationMin,
+    durationSec: durationMin * 60,
     fileName: null,
     externalUrl: null,
     published: true,

@@ -21,7 +21,7 @@ export default async function WorkoutPage({ params }: { params: Promise<{ slug: 
     key: `${i}-${video.id}`,
     title: video.title,
     description: video.description,
-    durationMin: video.durationMin,
+    durationSec: video.durationSec,
     restSec,
     categoryName: catById.get(video.categoryId)?.name ?? "",
     source: videoSource(video),

@@ -10,7 +10,9 @@ export function VideoForm({ categories, video }: { categories: Category[]; video
   const router = useRouter();
   const [progress, setProgress] = useState<number | null>(null);
   const [state, setState] = useState<{ error?: string; ok?: string }>();
-  const [duration, setDuration] = useState(String(video?.durationMin ?? 10));
+  const initialSec = video?.durationSec ?? 600;
+  const [minutes, setMinutes] = useState(String(Math.floor(initialSec / 60)));
+  const [seconds, setSeconds] = useState(String(initialSec % 60));
   const [durationHint, setDurationHint] = useState<string | null>(null);
 
   // Read the length from the chosen file's metadata, in the browser, before any upload.
@@ -34,11 +36,10 @@ export function VideoForm({ categories, video }: { categories: Category[]; video
         setDurationHint("Durata non leggibile da questo file: inseriscila a mano.");
         return;
       }
-      const min = Math.min(180, Math.max(1, Math.round(sec / 60)));
-      setDuration(String(min));
-      const mm = Math.floor(sec / 60);
-      const ss = Math.round(sec % 60);
-      setDurationHint(`Letta dal file: ${mm}:${String(ss).padStart(2, "0")}. Puoi modificarla.`);
+      const total = Math.min(180 * 60, Math.max(5, Math.round(sec)));
+      setMinutes(String(Math.floor(total / 60)));
+      setSeconds(String(total % 60));
+      setDurationHint("Letta dal file. Puoi modificarla.");
     };
     probe.onerror = () => {
       done();
@@ -107,9 +108,15 @@ export function VideoForm({ categories, video }: { categories: Category[]; video
           </select>
         </div>
         <div>
-          <label className="label" htmlFor="durationMin">Durata (minuti)</label>
-          <input id="durationMin" name="durationMin" type="number" min={1} max={180} className="input" required
-            value={duration} onChange={(e) => { setDuration(e.target.value); setDurationHint(null); }} />
+          <label className="label" htmlFor="durationMinutes">Durata</label>
+          <div className="flex items-center gap-2">
+            <input id="durationMinutes" name="durationMinutes" type="number" min={0} max={180} className="input w-20" required aria-label="Minuti"
+              value={minutes} onChange={(e) => { setMinutes(e.target.value); setDurationHint(null); }} />
+            <span className="text-sm text-muted">min</span>
+            <input id="durationSeconds" name="durationSeconds" type="number" min={0} max={59} className="input w-20" required aria-label="Secondi"
+              value={seconds} onChange={(e) => { setSeconds(e.target.value); setDurationHint(null); }} />
+            <span className="text-sm text-muted">s</span>
+          </div>
           {durationHint && <p className="mt-1 text-xs text-muted">{durationHint}</p>}
         </div>
       </div>

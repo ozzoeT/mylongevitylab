@@ -36,7 +36,7 @@ export function recommend(videos: Video[], categories: Category[], q: Questionna
     .filter((v) => v.published)
     .map((v) => ({ video: v, score: scoreVideo(v, byId.get(v.categoryId), q) }))
     .filter((r) => r.score > 0)
-    .sort((a, b) => b.score - a.score || a.video.durationMin - b.video.durationMin);
+    .sort((a, b) => b.score - a.score || a.video.durationSec - b.video.durationSec);
 
   const categoryScores = new Map<string, number>();
   for (const r of ranked) categoryScores.set(r.video.categoryId, (categoryScores.get(r.video.categoryId) ?? 0) + r.score);
