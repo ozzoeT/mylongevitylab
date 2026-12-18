@@ -39,8 +39,12 @@ export function WorkoutRunner({ workoutId, steps }: { workoutId: string; steps: 
   const [saved, setSaved] = useState(false);
   // Bumped on every exercise start so re-selecting the same step remounts its player from the beginning.
   const [runId, setRunId] = useState(0);
+  // Immersive mode: the stage (video + HUD) fills the screen, via the Fullscreen API when available, CSS otherwise (iPhone).
+  const [immersive, setImmersive] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
 
   const rootRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const audioRef = useRef<AudioContext | null>(null);
@@ -214,14 +218,37 @@ export function WorkoutRunner({ workoutId, steps }: { workoutId: string; steps: 
     else setLeft((l) => l + EXTRA_REST_SEC);
   }
 
+  async function enterImmersive() {
+    setImmersive(true);
+    const el = stageRef.current;
+    if (!el || !document.fullscreenEnabled || document.fullscreenElement) return;
+    try {
+      await el.requestFullscreen({ navigationUI: "hide" });
+      // Phones: turn to landscape when the browser allows it.
+      await (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.("landscape").catch(() => {});
+    } catch {
+      // Fullscreen refused: the CSS overlay still covers the page.
+    }
+  }
+
+  function exitImmersive() {
+    setImmersive(false);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+  }
+
+  function toggleImmersive() {
+    if (immersive) exitImmersive();
+    else void enterImmersive();
+  }
+
   function onTimeUp() {
     if (phase.kind === "exercise") finishExercise(phase.i);
     else if (phase.kind === "rest") afterRest(phase.next);
   }
 
   // Long-lived listeners call the latest closures through this ref.
-  const handlers = useRef({ onTimeUp, togglePause, skip, pauseTimer, resumeTimer, finishExercise, keepAwake });
-  handlers.current = { onTimeUp, togglePause, skip, pauseTimer, resumeTimer, finishExercise, keepAwake };
+  const handlers = useRef({ onTimeUp, togglePause, skip, pauseTimer, resumeTimer, finishExercise, keepAwake, toggleImmersive, exitImmersive });
+  handlers.current = { onTimeUp, togglePause, skip, pauseTimer, resumeTimer, finishExercise, keepAwake, toggleImmersive, exitImmersive };
 
   // Deadline-based countdown: stays accurate even if the tab throttles timers.
   useEffect(() => {
@@ -309,6 +336,11 @@ export function WorkoutRunner({ workoutId, steps }: { workoutId: string; steps: 
         handlers.current.togglePause();
       } else if (e.code === "ArrowRight") {
         handlers.current.skip();
+      } else if (e.code === "KeyF") {
+        handlers.current.toggleImmersive();
+      } else if (e.code === "Escape") {
+        // Only reaches here in the CSS fallback: real fullscreen handles Esc itself.
+        handlers.current.exitImmersive();
       }
     }
     window.addEventListener("keydown", onKey);
@@ -325,8 +357,34 @@ export function WorkoutRunner({ workoutId, steps }: { workoutId: string; steps: 
 
   useEffect(() => () => releaseAwake(), []);
 
+  // Leaving fullscreen from the browser (Esc, back gesture) also leaves immersive mode.
+  useEffect(() => {
+    const onChange = () => {
+      if (!document.fullscreenElement) {
+        setImmersive(false);
+        (screen.orientation as ScreenOrientation & { unlock?: () => void }).unlock?.();
+      }
+    };
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  // Immersive mode ends with the workout; while on, the page behind does not scroll and the total clock ticks.
+  useEffect(() => {
+    if (!immersive) return;
+    if (!running) return handlers.current.exitImmersive();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      document.body.style.overflow = overflow;
+      clearInterval(t);
+    };
+  }, [immersive, running]);
+
   const currentIndex = phase.kind === "exercise" ? phase.i : phase.kind === "rest" || phase.kind === "ready" ? phase.next : -1;
   const fraction = total > 0 ? Math.min(1, Math.max(0, 1 - left / total)) : 0;
+  const segmentFill = (k: number) => (k < currentIndex ? 1 : k === currentIndex && phase.kind === "exercise" ? fraction : 0);
 
   if (phase.kind === "intro") {
     return (
@@ -354,7 +412,7 @@ export function WorkoutRunner({ workoutId, steps }: { workoutId: string; steps: 
         </div>
         <p className="mt-4 text-xs text-muted">
           Il player avvia ogni video, poi il timer di riposo e ti porta da solo all&apos;esercizio successivo. Barra spaziatrice per mettere in
-          pausa, freccia → per saltare.
+          pausa, freccia → per saltare, F per lo schermo intero.
         </p>
       </div>
     );
@@ -385,20 +443,12 @@ export function WorkoutRunner({ workoutId, steps }: { workoutId: string; steps: 
 
   return (
     <div ref={rootRef} className="scroll-mt-6">
-      {/* One segment per exercise */}
-      <div className="flex gap-1.5" aria-hidden>
-        {steps.map((s, k) => (
-          <div key={s.key} className="h-1.5 flex-1 bg-sand">
-            <div
-              className="h-full bg-clay transition-[width] duration-300"
-              style={{ width: `${k < currentIndex ? 100 : k === currentIndex && phase.kind === "exercise" ? fraction * 100 : 0}%` }}
-            />
-          </div>
-        ))}
-      </div>
+      <Segments steps={steps} fill={segmentFill} track="bg-sand" bar="bg-clay" />
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[2fr_1fr]">
         <div>
+          {/* The stage keeps the player in place when going fullscreen, so the video does not restart. */}
+          <div ref={stageRef} className={immersive ? "fixed inset-0 z-[100] bg-ink" : "relative"}>
           {phase.kind === "exercise" && current ? (
             <ExerciseMedia
               step={current}
@@ -406,6 +456,7 @@ export function WorkoutRunner({ workoutId, steps }: { workoutId: string; steps: 
               videoRef={videoRef}
               iframeRef={iframeRef}
               onIframeLoad={onIframeLoad}
+              immersive={immersive}
               left={left}
               paused={paused}
               onVideoTime={(v) => {
@@ -426,8 +477,43 @@ export function WorkoutRunner({ workoutId, steps }: { workoutId: string; steps: 
               nextTitle={next?.title}
               nextMeta={next ? `${next.categoryName} · ${next.durationMin} min` : ""}
               onStart={() => phase.kind === "ready" && startExercise(phase.next)}
+              immersive={immersive}
             />
           )}
+          {immersive && (
+            <div className="pointer-events-none absolute inset-x-0 top-0 bg-linear-to-b from-ink/85 via-ink/45 to-transparent px-4 pt-3 pb-12 text-cream sm:px-6 sm:pt-4">
+              <Segments steps={steps} fill={segmentFill} track="bg-cream/25" bar="bg-clay-soft" />
+              <div className="mt-3 flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-clay-soft">
+                    {phase.kind === "exercise" ? `Esercizio ${phase.i + 1} di ${steps.length}` : phase.kind === "rest" ? "Riposo" : `Prossimo: ${phase.next + 1} di ${steps.length}`}
+                  </p>
+                  <p className="mt-1 truncate font-serif text-lg sm:text-2xl">{phase.kind === "exercise" ? current?.title : next?.title}</p>
+                </div>
+                <div className="flex shrink-0 items-start gap-4 sm:gap-6">
+                  <div className="text-right">
+                    {phase.kind !== "ready" && (
+                      <p className="font-serif text-3xl leading-none tabular-nums sm:text-4xl">
+                        {formatClock(left)}
+                        {paused && <span className="ml-2 align-middle font-sans text-[0.6rem] font-bold uppercase tracking-wider text-cream/70">pausa</span>}
+                      </p>
+                    )}
+                    <p className="mt-1.5 text-xs tabular-nums text-cream/70">Totale {formatClock((now - startedAtRef.current) / 1000)}</p>
+                  </div>
+                  <div className="pointer-events-auto flex gap-1.5">
+                    {phase.kind !== "ready" && (
+                      <HudButton label={paused ? "Riprendi" : "Pausa"} onClick={togglePause}>{paused ? "▶" : "❚❚"}</HudButton>
+                    )}
+                    <HudButton label={phase.kind === "exercise" ? (phase.i === steps.length - 1 ? "Concludi" : "Avanti") : "Salta riposo"} onClick={skip}>
+                      →
+                    </HudButton>
+                    <HudButton label="Esci da schermo intero" onClick={exitImmersive}>✕</HudButton>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+          </div>
 
           <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -460,6 +546,9 @@ export function WorkoutRunner({ workoutId, steps }: { workoutId: string; steps: 
             )}
             <button type="button" className="btn btn-clay" onClick={skip}>
               {phase.kind === "exercise" ? (phase.i === steps.length - 1 ? "Concludi ✓" : "Avanti →") : "Salta riposo →"}
+            </button>
+            <button type="button" className="btn btn-ghost text-forest" onClick={() => void enterImmersive()} title="Schermo intero (F)">
+              ⛶ Schermo intero
             </button>
             <button type="button" className="ml-auto text-sm text-muted underline underline-offset-4 hover:text-clay cursor-pointer" onClick={stop}>
               Interrompi
@@ -503,6 +592,32 @@ export function WorkoutRunner({ workoutId, steps }: { workoutId: string; steps: 
   );
 }
 
+function Segments({ steps, fill, track, bar }: { steps: RunnerStep[]; fill: (k: number) => number; track: string; bar: string }) {
+  return (
+    <div className="flex gap-1.5" aria-hidden>
+      {steps.map((s, k) => (
+        <div key={s.key} className={`h-1.5 flex-1 ${track}`}>
+          <div className={`h-full ${bar} transition-[width] duration-300`} style={{ width: `${fill(k) * 100}%` }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function HudButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      className="grid h-10 w-10 cursor-pointer place-items-center rounded-full bg-cream/15 text-sm text-cream backdrop-blur-sm hover:bg-cream/30 sm:h-11 sm:w-11"
+    >
+      {children}
+    </button>
+  );
+}
+
 function Settings({ auto, setAuto, sound, setSound }: { auto: boolean; setAuto: (v: boolean) => void; sound: boolean; setSound: (v: boolean) => void }) {
   return (
     <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
@@ -524,6 +639,7 @@ function ExerciseMedia({
   videoRef,
   iframeRef,
   onIframeLoad,
+  immersive,
   left,
   paused,
   onVideoTime,
@@ -536,6 +652,7 @@ function ExerciseMedia({
   videoRef: React.RefObject<HTMLVideoElement | null>;
   iframeRef: React.RefObject<HTMLIFrameElement | null>;
   onIframeLoad: () => void;
+  immersive: boolean;
   left: number;
   paused: boolean;
   onVideoTime: (v: HTMLVideoElement) => void;
@@ -552,8 +669,9 @@ function ExerciseMedia({
         controls
         playsInline
         preload="auto"
-        controlsList="nodownload"
-        className="w-full aspect-video bg-ink"
+        controlsList="nodownload nofullscreen"
+        disablePictureInPicture
+        className={immersive ? "absolute inset-0 h-full w-full object-contain bg-ink" : "w-full aspect-video bg-ink"}
         onLoadedMetadata={(e) => onVideoTime(e.currentTarget)}
         onTimeUpdate={(e) => onVideoTime(e.currentTarget)}
         onPlay={onVideoPlay}
@@ -571,14 +689,14 @@ function ExerciseMedia({
         src={embed}
         title={step.title}
         onLoad={onIframeLoad}
-        className="w-full aspect-video bg-ink"
-        allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-        allowFullScreen
+        className={immersive ? "absolute inset-0 h-full w-full bg-ink" : "w-full aspect-video bg-ink"}
+        // No player fullscreen here: ours keeps the workout progress and timer on screen.
+        allow="accelerometer; autoplay; encrypted-media; gyroscope"
       />
     );
   }
   return (
-    <div className="relative w-full aspect-[4/3] sm:aspect-video bg-forest text-cream overflow-hidden flex flex-col items-center justify-center text-center p-6">
+    <div className={`${immersive ? "absolute inset-0" : "relative w-full aspect-[4/3] sm:aspect-video"} bg-forest text-cream overflow-hidden flex flex-col items-center justify-center text-center p-6`}>
       <GrowthRings className="absolute inset-0 h-full w-full opacity-20" />
       <p className="relative eyebrow !text-clay-soft">Video in preparazione · segui il timer</p>
       <p className={`relative mt-4 font-serif text-6xl sm:text-7xl md:text-8xl tabular-nums ${paused ? "opacity-50" : ""}`}>{formatClock(left)}</p>
@@ -595,6 +713,7 @@ function RestPanel({
   nextTitle,
   nextMeta,
   onStart,
+  immersive,
 }: {
   title: string;
   left: number;
@@ -603,11 +722,12 @@ function RestPanel({
   nextTitle?: string;
   nextMeta: string;
   onStart: () => void;
+  immersive: boolean;
 }) {
   const r = 88;
   const c = 2 * Math.PI * r;
   return (
-    <div className="relative w-full aspect-[4/3] sm:aspect-video bg-forest text-cream overflow-hidden flex items-center justify-center">
+    <div className={`${immersive ? "absolute inset-0 pt-16" : "relative w-full aspect-[4/3] sm:aspect-video"} bg-forest text-cream overflow-hidden flex items-center justify-center`}>
       <GrowthRings className="absolute inset-0 h-full w-full opacity-15" />
       <div className="relative flex flex-col items-center text-center px-6">
         {waiting ? (
